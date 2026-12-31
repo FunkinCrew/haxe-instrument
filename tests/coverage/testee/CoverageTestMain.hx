@@ -6,6 +6,7 @@ import instrument.coverage.reporter.LcovCoverageReporter;
 import coverage.testcases.IfBranches;
 import coverage.testcases.IgnoredCoverage;
 import coverage.testcases.MissingFields;
+import coverage.testcases.NullComparison;
 import coverage.testcases.Returns;
 import coverage.testcases.SwitchBranches;
 import coverage.testcases.TryCatch;
@@ -20,6 +21,7 @@ class CoverageTestMain {
 		IfBranches.new,
 		IgnoredCoverage.new,
 		MissingFields.new,
+		NullComparison.new,
 		Returns.new,
 		SwitchBranches.new,
 		#if (haxe >= version("4.3.0"))

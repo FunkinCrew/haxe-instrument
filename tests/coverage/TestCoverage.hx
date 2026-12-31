@@ -87,6 +87,18 @@ class TestCoverage implements ITest {
 		runTestee("coverage.testcases.MissingFields", Path.normalize(Path.join([Sys.getCwd(), "tests"])));
 	}
 
+	public function testNullComparison() {
+		var data:ExpectedCoverageData = new ExpectedCoverageData();
+		data.addMissing(22, Branch);
+		data.addMissing(22, Expression);
+		data.addMissing(23, Expression);
+		data.addMissing(25, Branch);
+		data.addMissing(25, Expression);
+		data.addMissing(26, Expression);
+		data.save();
+		runTestee("coverage.testcases.NullComparison");
+	}
+
 	public function testReturns() {
 		var data:ExpectedCoverageData = new ExpectedCoverageData();
 		data.addMissing(9, Branch);

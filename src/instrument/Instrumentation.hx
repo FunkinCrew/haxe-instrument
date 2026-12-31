@@ -674,6 +674,14 @@ class Instrumentation {
 						e1 = coverBoolCondition(e1, branchesInfo);
 						e2 = coverBoolCondition(e2, branchesInfo);
 						{expr: EBinop(op, e1, e2), pos: expr.pos};
+					case OpEq | OpNotEq if (isNullLiteral(e2)):
+						var branchesInfo:BranchesInfo = makeBranchesInfo(expr);
+						e1 = instrumentNullComparison(e1, e2);
+						coverCondition({expr: EBinop(op, e1, e2), pos: expr.pos}, branchesInfo);
+					case OpEq | OpNotEq if (isNullLiteral(e1)):
+						var branchesInfo:BranchesInfo = makeBranchesInfo(expr);
+						e2 = instrumentNullComparison(e2, e1);
+						coverCondition({expr: EBinop(op, e1, e2), pos: expr.pos}, branchesInfo);
 					case OpEq | OpNotEq | OpGt | OpGte | OpLt | OpLte:
 						var branchesInfo:BranchesInfo = makeBranchesInfo(expr);
 						e1 = instrumentExpr(ensureBlockExpr(e1));
@@ -695,6 +703,27 @@ class Instrumentation {
 			default:
 				expr.map(instrumentExpr);
 		}
+	}
+
+	static function isNullLiteral(expr:Expr):Bool {
+		return expr.expr.match(EConst(CIdent("null")));
+	}
+
+	/**
+	 * instruments the value side of a comparison with a `null` literal.
+	 *
+	 * the literal has to stay as it is: Haxe calls overloaded `==` and `!=` operators of abstracts
+	 * for anything but a literal `null`, so wrapping it in a block changes what the comparison does.
+	 * its coverage gets logged together with the value instead.
+	 */
+	static function instrumentNullComparison(value:Expr, nullLiteral:Expr):Expr {
+		value = instrumentExpr(ensureBlockExpr(value));
+		switch (context.level) {
+			case None | Profiling:
+				return value;
+			case Coverage | Both:
+		}
+		return {expr: EBlock([logExpression(nullLiteral)].concat(exprsFromBlock(value))), pos: value.pos};
 	}
 
 	static function addExprOrBlock(expr:Expr, exprs:Array<Expr>):Array<Expr> {
