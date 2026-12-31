@@ -12,6 +12,7 @@ import coverage.testcases.NestedBranches;
 import coverage.testcases.NestedOperands;
 import coverage.testcases.NullCoalescing;
 import coverage.testcases.NullComparison;
+import coverage.testcases.NullSafety;
 import coverage.testcases.Returns;
 import coverage.testcases.SwitchBranches;
 import coverage.testcases.TernaryBranches;
@@ -30,6 +31,7 @@ class CoverageTestMain
     NestedOperands.new,
     NullCoalescing.new,
     NullComparison.new,
+    NullSafety.new,
     Returns.new,
     SwitchBranches.new,
     TernaryBranches.new,

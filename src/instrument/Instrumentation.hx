@@ -333,27 +333,23 @@ class Instrumentation
           return null;
         }
         context = makeInstrumentContext(type);
+        if (context.level == None)
+        {
+          return null;
+        }
         switch (type.kind)
         {
           case KAbstractImpl(ref):
             context.isAbstract = true;
+            // the class implementing an abstract doesn't have the abstract's metadata
+            disableNullSafety(ref.get().meta, type.pos);
           default:
         }
-        if (type.meta.has(NULLSAFETY_META))
-        {
-          type.meta.remove(NULLSAFETY_META);
-          type.meta.add(NULLSAFETY_META, [macro Off], type.pos);
-        }
+        disableNullSafety(type.meta, type.pos);
       default:
         return null;
     }
 
-    switch (context.level)
-    {
-      case None:
-        return null;
-      case Coverage | Profiling | Both:
-    }
     #if (!instrument_quiet)
     Sys.print(String.fromCharCode(0x8));
     Sys.print(". ");
@@ -374,6 +370,15 @@ class Instrumentation
       instrumentField(field);
     }
     return fields;
+  }
+
+  static function disableNullSafety(meta:MetaAccess, pos:Position)
+  {
+    if (meta.has(NULLSAFETY_META))
+    {
+      meta.remove(NULLSAFETY_META);
+      meta.add(NULLSAFETY_META, [macro Off], pos);
+    }
   }
 
   static function makeInstrumentContext(type:ClassType):InstrumentationContext

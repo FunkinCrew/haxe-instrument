@@ -319,6 +319,35 @@ class TestCoverage implements ITest
     Assert.equals(0, Sys.command("npx", params));
   }
 
+  public function testNullSafety()
+  {
+    var data:ExpectedCoverageData = new ExpectedCoverageData();
+    data.save();
+    // every type name starts with the one of the test case, so its abstracts get instrumented too
+    runTestee("coverage.testcases.NullSafety");
+  }
+
+  public function testNullSafetyOfOtherTypes()
+  {
+    Assert.equals(0, compileNullSafetyViolation("coverage.testcases.NullSafetyViolation"));
+    Assert.notEquals(0, compileNullSafetyViolation("other"));
+  }
+
+  function compileNullSafetyViolation(instrumentedPackage:String):Int
+  {
+    return Sys.command("npx", [
+      "haxe",
+      "-cp",
+      "src",
+      "-cp",
+      "tests",
+      "--macro",
+      'instrument.Instrumentation.coverage([\'$instrumentedPackage\'],[],[])',
+      "--interp",
+      "coverage.testcases.NullSafetyViolation"
+    ]);
+  }
+
   public function testEarlyReturnFromMain()
   {
     var reportFile:String = "lcov.earlyReturn.test.info";
