@@ -1,0 +1,14 @@
+# tests for known bugs, each one is supposed to fail until its bug is fixed.
+# move a test to the regular suite (test.hxml) together with the fix
+
+-cp src
+-cp tests
+
+-lib utest
+
+--macro nullSafety("instrument", StrictThreaded)
+--macro include("instrument")
+
+-main TestKnownIssuesMain
+
+--run TestKnownIssuesMain
