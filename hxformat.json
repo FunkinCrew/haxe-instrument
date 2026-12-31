@@ -576,6 +576,7 @@
 
   "excludes": [
     "_Provide a list of regular expressions to exclude from formatting.",
-    "node_modules"
+    "node_modules",
+    "tests[/\\\\]coverage[/\\\\]testcases"
   ]
 }

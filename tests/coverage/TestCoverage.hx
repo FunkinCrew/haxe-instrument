@@ -17,47 +17,47 @@ class TestCoverage implements ITest
   {
     var data:ExpectedCoverageData = new ExpectedCoverageData();
     // ifBranchTrue
-    data.addMissing(9, Branch);
-    data.addMissing(9, Expression);
+    data.addMissing(13, Branch);
+    data.addMissing(13, Expression);
 
     // ifBranchFalse
-    data.addMissing(16, Branch);
-    data.addMissing(16, Expression);
-    data.addMissing(17, Expression);
+    data.addMissing(23, Branch);
+    data.addMissing(23, Expression);
+    data.addMissing(24, Expression);
 
     // ifBranchReturn
-    data.addMissing(23, Branch);
-    data.addMissing(27, Expression);
+    data.addMissing(31, Branch);
+    data.addMissing(36, Expression);
 
     // ifBranchOpBoolTrueFalse
-    data.addMissing(31, Branch);
-    data.addMissing(31, Expression);
-    data.addMissing(35, Expression);
+    data.addMissing(41, Branch);
+    data.addMissing(41, Expression);
+    data.addMissing(46, Expression);
 
     // ifBranchOpBoolTrueTrue
-    data.addMissing(39, Branch);
-    data.addMissing(39, Expression);
-    data.addMissing(43, Expression);
+    data.addMissing(51, Branch);
+    data.addMissing(51, Expression);
+    data.addMissing(56, Expression);
 
     // opBoolOr
-    data.addMissing(56, Branch);
+    data.addMissing(72, Branch);
 
     // ifBranchOpBool1
-    data.addMissing(66, Branch);
-    data.addMissing(66, Expression);
-    data.addMissing(70, Expression);
+    data.addMissing(83, Branch);
+    data.addMissing(83, Expression);
+    data.addMissing(88, Expression);
 
     // ifBranchOpBool2
-    data.addMissing(74, Branch);
-    data.addMissing(74, Expression);
-    data.addMissing(78, Expression);
+    data.addMissing(93, Branch);
+    data.addMissing(93, Expression);
+    data.addMissing(98, Expression);
 
     // ifBranchOpBool3
-    data.addMissing(82, Branch);
-    data.addMissing(86, Expression);
+    data.addMissing(103, Branch);
+    data.addMissing(108, Expression);
 
     // ifBranchOpBoolTrueTrue2
-    data.addMissing(100, Branch);
+    data.addMissing(127, Branch);
 
     data.save();
 
@@ -74,10 +74,10 @@ class TestCoverage implements ITest
   public function testMissingFiels()
   {
     var data:ExpectedCoverageData = new ExpectedCoverageData();
-    data.addMissing(8, Expression);
-    data.addMissing(12, Field("doNothing"));
-    data.addMissing(14, Field("doNothing2"));
-    data.addMissing(16, Field("doNothing3"));
+    data.addMissing(9, Expression);
+    data.addMissing(15, Field("doNothing"));
+    data.addMissing(19, Field("doNothing2"));
+    data.addMissing(23, Field("doNothing3"));
     data.save();
     runTestee("coverage.testcases.MissingFields");
   }
@@ -85,10 +85,10 @@ class TestCoverage implements ITest
   public function testAbsolutePath()
   {
     var data:ExpectedCoverageData = new ExpectedCoverageData();
-    data.addMissing(8, Expression);
-    data.addMissing(12, Field("doNothing"));
-    data.addMissing(14, Field("doNothing2"));
-    data.addMissing(16, Field("doNothing3"));
+    data.addMissing(9, Expression);
+    data.addMissing(15, Field("doNothing"));
+    data.addMissing(19, Field("doNothing2"));
+    data.addMissing(23, Field("doNothing3"));
     data.save();
     // on Windows this path has a colon after the drive letter
     runTestee("coverage.testcases.MissingFields", Path.normalize(Path.join([Sys.getCwd(), "tests"])));
@@ -97,12 +97,14 @@ class TestCoverage implements ITest
   public function testNullComparison()
   {
     var data:ExpectedCoverageData = new ExpectedCoverageData();
-    data.addMissing(22, Branch);
-    data.addMissing(22, Expression);
-    data.addMissing(23, Expression);
-    data.addMissing(25, Branch);
-    data.addMissing(25, Expression);
-    data.addMissing(26, Expression);
+    data.addMissing(29, Branch);
+    data.addMissing(30, Branch);
+    data.addMissing(30, Expression);
+    data.addMissing(31, Expression);
+    data.addMissing(33, Branch);
+    data.addMissing(34, Branch);
+    data.addMissing(34, Expression);
+    data.addMissing(35, Expression);
     data.save();
     runTestee("coverage.testcases.NullComparison");
   }
@@ -110,9 +112,9 @@ class TestCoverage implements ITest
   public function testReturns()
   {
     var data:ExpectedCoverageData = new ExpectedCoverageData();
-    data.addMissing(9, Branch);
-    data.addMissing(9, Expression);
-    data.addMissing(18, Expression);
+    data.addMissing(13, Branch);
+    data.addMissing(13, Expression);
+    data.addMissing(28, Expression);
     data.save();
     runTestee("coverage.testcases.Returns");
   }
@@ -120,11 +122,11 @@ class TestCoverage implements ITest
   public function testSwitchBranches()
   {
     var data:ExpectedCoverageData = new ExpectedCoverageData();
-    data.addMissing(10, Branch);
-    data.addMissing(11, Expression);
+    data.addMissing(15, Branch);
+    data.addMissing(16, Expression);
 
-    data.addMissing(16, Branch);
-    data.addMissing(17, Expression);
+    data.addMissing(21, Branch);
+    data.addMissing(22, Expression);
     data.save();
     runTestee("coverage.testcases.SwitchBranches");
   }
@@ -132,22 +134,24 @@ class TestCoverage implements ITest
   public function testWhileBranches()
   {
     var data:ExpectedCoverageData = new ExpectedCoverageData();
-    data.addMissing(9, Branch);
-    data.addMissing(13, Expression);
-
-    data.addMissing(17, Branch);
+    data.addMissing(13, Branch);
     data.addMissing(18, Expression);
-    data.addMissing(19, Expression);
 
-    data.addMissing(31, Branch);
-    data.addMissing(31, Expression);
-    data.addMissing(32, Expression);
+    data.addMissing(23, Branch);
+    data.addMissing(25, Expression);
+    data.addMissing(26, Expression);
 
+    data.addMissing(41, Branch);
     data.addMissing(42, Branch);
     data.addMissing(42, Expression);
     data.addMissing(43, Expression);
-    data.addMissing(45, Branch);
-    data.addMissing(45, Expression);
+
+    data.addMissing(55, Branch);
+    data.addMissing(56, Branch);
+    data.addMissing(56, Expression);
+    data.addMissing(57, Expression);
+    data.addMissing(59, Branch);
+    data.addMissing(59, Expression);
     data.save();
     runTestee("coverage.testcases.WhileBranches");
   }
@@ -157,24 +161,24 @@ class TestCoverage implements ITest
     var data:ExpectedCoverageData = new ExpectedCoverageData();
 
     // tryMissedCatch
-    data.addMissing(12, Branch);
-    data.addMissing(13, Expression);
+    data.addMissing(19, Branch);
+    data.addMissing(20, Expression);
 
     // tryCatched
-    data.addMissing(21, Expression);
+    data.addMissing(30, Expression);
 
     // tryCatched2
-    data.addMissing(37, Expression);
-    data.addMissing(40, Branch);
-    data.addMissing(41, Expression);
+    data.addMissing(53, Expression);
+    data.addMissing(60, Branch);
+    data.addMissing(61, Expression);
 
     // tryCatched3
-    data.addMissing(49, Expression);
-    data.addMissing(52, Branch);
+    data.addMissing(71, Expression);
+    data.addMissing(78, Branch);
 
     // tryCatched4
-    data.addMissing(61, Branch);
-    data.addMissing(63, Branch);
+    data.addMissing(91, Branch);
+    data.addMissing(95, Branch);
 
     data.save();
     runTestee("coverage.testcases.TryCatch");
@@ -183,28 +187,28 @@ class TestCoverage implements ITest
   public function testTernaryBranches()
   {
     var data:ExpectedCoverageData = new ExpectedCoverageData();
-    data.addMissing(20, Branch);
-    data.addMissing(21, Branch);
-    data.addMissing(23, Branch);
-    data.addMissing(24, Branch);
-    data.addMissing(25, Branch);
-
+    data.addMissing(29, Branch);
+    data.addMissing(30, Branch);
     data.addMissing(32, Branch);
     data.addMissing(33, Branch);
-    data.addMissing(33, Expression);
-    data.addMissing(35, Branch);
-    data.addMissing(35, Expression);
-    data.addMissing(36, Branch);
-    data.addMissing(36, Expression);
-    data.addMissing(37, Branch);
-    data.addMissing(37, Expression);
+    data.addMissing(34, Branch);
 
+    data.addMissing(42, Branch);
+    data.addMissing(43, Branch);
+    data.addMissing(43, Expression);
+    data.addMissing(45, Branch);
+    data.addMissing(45, Expression);
+    data.addMissing(46, Branch);
+    data.addMissing(46, Expression);
     data.addMissing(47, Branch);
-    data.addMissing(48, Branch);
-    data.addMissing(49, Branch);
+    data.addMissing(47, Expression);
 
-    data.addMissing(68, Branch);
-    data.addMissing(68, Expression);
+    data.addMissing(58, Branch);
+    data.addMissing(59, Branch);
+    data.addMissing(60, Branch);
+
+    data.addMissing(81, Branch);
+    data.addMissing(81, Expression);
 
     data.save();
     runTestee("coverage.testcases.TernaryBranches");
@@ -213,13 +217,13 @@ class TestCoverage implements ITest
   public function testWithMacroPositions()
   {
     var data:ExpectedCoverageData = new ExpectedCoverageData();
-    data.addMissing(13, Field("appendMacroCode"));
-    data.addMissing(14, Expression);
-    data.addMissing("tests/coverage/testcases/macro/BuildMacro.hx", 12, Field("tests/coverage/testcases/macro/BuildMacro.hx"));
-    data.addMissing("tests/coverage/testcases/macro/BuildMacro.hx", 12, Expression);
-    data.addMissing("tests/coverage/testcases/macro/BuildMacro.hx", 13, Expression);
-    data.addMissing("tests/coverage/testcases/macro/BuildMacro.hx", 34, Field("macroFieldNotCovered"));
-    data.addMissing("tests/coverage/testcases/macro/BuildMacro.hx", 35, Expression);
+    data.addMissing(17, Field("appendMacroCode"));
+    data.addMissing(19, Expression);
+    data.addMissing("tests/coverage/testcases/macro/BuildMacro.hx", 17, Field("tests/coverage/testcases/macro/BuildMacro.hx"));
+    data.addMissing("tests/coverage/testcases/macro/BuildMacro.hx", 17, Expression);
+    data.addMissing("tests/coverage/testcases/macro/BuildMacro.hx", 18, Expression);
+    data.addMissing("tests/coverage/testcases/macro/BuildMacro.hx", 44, Field("macroFieldNotCovered"));
+    data.addMissing("tests/coverage/testcases/macro/BuildMacro.hx", 46, Expression);
     data.save();
     runTestee("coverage.testcases.WithMacroPositions");
   }
