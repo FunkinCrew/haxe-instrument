@@ -1,5 +1,6 @@
 package coverage.testee;
 
-interface ICoverageTestee {
-	function run():Void;
+interface ICoverageTestee
+{
+  function run():Void;
 }

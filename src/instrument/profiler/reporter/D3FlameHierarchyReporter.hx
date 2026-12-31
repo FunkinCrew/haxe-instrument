@@ -9,50 +9,66 @@ import instrument.profiler.summary.HierarchicalData;
 
 #if (sys || nodejs)
 #end
-class D3FlameHierarchyReporter extends FileBaseReporter implements IProfilerReporter {
-	public function new(?fileName:Null<String>) {
-		#if macro
-		super(fileName, Context.definedValue("profiler-d3-reporter"), "flame.json");
-		#else
-		super(fileName, haxe.macro.Compiler.getDefine("profiler-d3-reporter"), "flame.json");
-		#end
-	}
+class D3FlameHierarchyReporter extends FileBaseReporter implements IProfilerReporter
+{
+  public function new(?fileName:Null<String>)
+  {
+    #if macro
+    super(fileName, Context.definedValue("profiler-d3-reporter"), "flame.json");
+    #else
+    super(fileName, haxe.macro.Compiler.getDefine("profiler-d3-reporter"), "flame.json");
+    #end
+  }
 
-	public function startProfiler() {}
+  public function startProfiler()
+  {
+  }
 
-	public function endProfiler(summary:Array<CallSummaryData>, root:HierarchicalData) {
-		var d3Root:Null<D3FlameNode> = buildD3FlameData(root);
-		if (d3Root != null) {
-			outputFlame(d3Root.sure());
-		}
-	}
+  public function endProfiler(summary:Array<CallSummaryData>,
+    root:HierarchicalData)
+  {
+    var d3Root:Null<D3FlameNode> = buildD3FlameData(root);
+    if (d3Root != null)
+    {
+      outputFlame(d3Root.sure());
+    }
+  }
 
-	function buildD3FlameData(tree:HierarchicalData):Null<D3FlameNode> {
-		if (tree == null) {
-			return null;
-		}
+  function buildD3FlameData(tree:HierarchicalData):Null<D3FlameNode>
+  {
+    if (tree == null)
+    {
+      return null;
+    }
 
-		var name:String = tree.className;
-		if ((tree.parent != null) && (tree.functionName != null) && (tree.functionName.length > 0)) {
-			name += "." + tree.functionName;
-		}
-		var node:D3FlameNode = {
-			name: name,
-			value: Math.floor(tree.duration * 1000 * 1000)
-		}
+    var name:String = tree.className;
+    if ((tree.parent != null) && (tree.functionName != null) && (tree.functionName.length > 0))
+    {
+      name += "." + tree.functionName;
+    }
+    var node:D3FlameNode = {
+      name: name,
+      value: Math.floor(tree.duration * 1000 * 1000)
+    }
 
-		if (tree.childs == null) {
-			return node;
-		}
-		node.children = tree.childs.map(c -> buildD3FlameData(c));
-		return node;
-	}
+    if (tree.childs == null)
+    {
+      return node;
+    }
+    node.children = tree.childs.map(c -> buildD3FlameData(c));
+    return node;
+  }
 
-	public function enterFunction(data:CallData) {}
+  public function enterFunction(data:CallData)
+  {
+  }
 
-	public function exitFunction(data:CallData) {}
+  public function exitFunction(data:CallData)
+  {
+  }
 
-	function outputFlame(root:D3FlameNode) {
-		output(Json.stringify(root, "    "));
-	}
+  function outputFlame(root:D3FlameNode)
+  {
+    output(Json.stringify(root, "    "));
+  }
 }

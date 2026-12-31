@@ -1,25 +1,31 @@
 package demo;
 
 @:ignoreInstrument
-class Ignored {
-	static function main() {
-		trace("Hello Haxe");
-	}
+class Ignored
+{
+  static function main()
+  {
+    trace("Hello Haxe");
+  }
 }
 
-class FieldsIgnored {
-	@:ignoreInstrument
-	public function ignoreMe() {
-		trace("invisible");
-	}
+class FieldsIgnored
+{
+  @:ignoreInstrument
+  public function ignoreMe()
+  {
+    trace("invisible");
+  }
 
-	@:ignoreCoverage
-	public function ignoreMeCoverage() {
-		trace("invisible to coverage");
-	}
+  @:ignoreCoverage
+  public function ignoreMeCoverage()
+  {
+    trace("invisible to coverage");
+  }
 
-	@:ignoreProfiler
-	public function ignoreMeProfiler() {
-		trace("invisible to profiler");
-	}
+  @:ignoreProfiler
+  public function ignoreMeProfiler()
+  {
+    trace("invisible to profiler");
+  }
 }

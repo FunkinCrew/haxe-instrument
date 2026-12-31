@@ -16,34 +16,37 @@ import coverage.testcases.WithMacroPositions;
 import coverage.testcases.TernaryBranches;
 #end
 
-class CoverageTestMain {
-	final includeTestCases:Array<() -> ICoverageTestee> = [
-		IfBranches.new,
-		IgnoredCoverage.new,
-		MissingFields.new,
-		NullComparison.new,
-		Returns.new,
-		SwitchBranches.new,
-		#if (haxe >= version("4.3.0"))
-		TernaryBranches.new,
-		#end
-		TryCatch.new,
-		WithMacroPositions.new,
-		WhileBranches.new
-	];
+class CoverageTestMain
+{
+  final includeTestCases:Array<() -> ICoverageTestee> = [
+    IfBranches.new,
+    IgnoredCoverage.new,
+    MissingFields.new,
+    NullComparison.new,
+    Returns.new,
+    SwitchBranches.new,
+    #if (haxe >= version("4.3.0"))
+    TernaryBranches.new,
+    #end
+    TryCatch.new,
+    WithMacroPositions.new,
+    WhileBranches.new
+  ];
 
-	public static function main() {
-		var testClassName:String = Context.definedValue("test-class");
+  public static function main()
+  {
+    var testClassName:String = Context.definedValue("test-class");
 
-		var reporter:CoverageTestReporter = new CoverageTestReporter();
-		var lcovReporter:LcovCoverageReporter = new LcovCoverageReporter('lcov.${testClassName}.test.info');
-		var clazz:Null<Class<Dynamic>> = Type.resolveClass(testClassName);
-		if (clazz == null) {
-			Coverage.endCustomCoverage([lcovReporter, reporter]);
-			return;
-		}
-		var instance:ICoverageTestee = Type.createInstance(clazz, []);
-		instance.run();
-		Coverage.endCustomCoverage([lcovReporter, reporter]);
-	}
+    var reporter:CoverageTestReporter = new CoverageTestReporter();
+    var lcovReporter:LcovCoverageReporter = new LcovCoverageReporter('lcov.${testClassName}.test.info');
+    var clazz:Null<Class<Dynamic>> = Type.resolveClass(testClassName);
+    if (clazz == null)
+    {
+      Coverage.endCustomCoverage([lcovReporter, reporter]);
+      return;
+    }
+    var instance:ICoverageTestee = Type.createInstance(clazz, []);
+    instance.run();
+    Coverage.endCustomCoverage([lcovReporter, reporter]);
+  }
 }

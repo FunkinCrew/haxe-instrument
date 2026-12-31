@@ -1,12 +1,16 @@
 package instrument.dummy;
 
 @:ignoreInstrument
-class DummyThread {
-	static var INSTANCE:DummyThread = new DummyThread();
+class DummyThread
+{
+  static var INSTANCE:DummyThread = new DummyThread();
 
-	public function new() {}
+  public function new()
+  {
+  }
 
-	public static function current():DummyThread {
-		return INSTANCE;
-	}
+  public static function current():DummyThread
+  {
+    return INSTANCE;
+  }
 }
