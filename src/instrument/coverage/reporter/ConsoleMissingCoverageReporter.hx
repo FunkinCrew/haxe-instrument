@@ -64,7 +64,6 @@ class ConsoleMissingCoverageReporter implements ICoverageReporter {
 			if (field.isCovered()) {
 				continue;
 			}
-			final fileName = field.location.substring(0, field.location.indexOf(":"));
 			addOutput(file, field.startLine, "field " + field.name + " not covered");
 		}
 
@@ -85,7 +84,7 @@ class ConsoleMissingCoverageReporter implements ICoverageReporter {
 				if (branch.isCovered()) {
 					continue;
 				}
-				final fileName = branch.location.substring(0, branch.location.indexOf(":"));
+				final fileName = branch.location.locationFileName();
 				addOutput(fileName, branch.startLine, "branch not covered");
 			}
 		}
@@ -96,7 +95,7 @@ class ConsoleMissingCoverageReporter implements ICoverageReporter {
 			if (expression.isCovered()) {
 				continue;
 			}
-			final fileName = expression.location.substring(0, expression.location.indexOf(":"));
+			final fileName = expression.location.locationFileName();
 			addOutput(fileName, expression.startLine, "expression not covered");
 		}
 	}

@@ -439,7 +439,7 @@ class Instrumentation {
 	}
 
 	static function initFieldContext(field:Field) {
-		var typeFileName = context.typeInfo.location.substring(0, context.typeInfo.location.indexOf(":"));
+		var typeFileName = context.typeInfo.location.locationFileName();
 
 		var location:Location = PositionTools.toLocation(field.pos);
 		var fieldInfo:FieldInfo = new FieldInfo(coverageContext.nextId(), field.name, location.locationToString(), location.range.start.line,
@@ -727,7 +727,7 @@ class Instrumentation {
 	}
 
 	static function logExpression(expr:Expr):Expr {
-		var fieldFileName = context.fieldInfo.location.substring(0, context.fieldInfo.location.indexOf(":"));
+		var fieldFileName = context.fieldInfo.location.locationFileName();
 
 		var location:Location = PositionTools.toLocation(expr.pos);
 		var expressionInfo:ExpressionInfo = new ExpressionInfo(coverageContext.nextId(), location.locationToString(), location.range.start.line,
@@ -776,7 +776,7 @@ class Instrumentation {
 	}
 
 	static function makeBranchesInfo(expr:Expr):BranchesInfo {
-		var fieldFileName = context.fieldInfo.location.substring(0, context.fieldInfo.location.indexOf(":"));
+		var fieldFileName = context.fieldInfo.location.locationFileName();
 
 		var location:Location = PositionTools.toLocation(expr.pos);
 		var branchesInfo:BranchesInfo = new BranchesInfo(coverageContext.nextId(), location.locationToString(), location.range.start.line,

@@ -1,6 +1,8 @@
 # Version History
 
-## dev branch / next version (1.x.x)
+## Funkin' fork
+
+- fixed coverage of files with absolute Windows paths getting assigned to made-up `SomeMacro` types
 
 ## version 1.4.0 (2025-01-22)
 

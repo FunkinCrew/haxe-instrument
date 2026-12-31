@@ -80,7 +80,7 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
 		maxLineNumber = 0;
 		var lineCov:Map<Int, Int> = new Map<Int, Int>();
 		for (type in types) {
-			final fileName = type.location.substring(0, type.location.indexOf(":"));
+			final fileName = type.location.locationFileName();
 			for (field in type.fields) {
 				if (!field.location.startsWith(fileName)) {
 					continue;
@@ -153,7 +153,7 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
 		var text:StringBuf = new StringBuf();
 		var lineCov:Map<Int, {block:Int, branch:Int, count:Int}> = new Map<Int, {block:Int, branch:Int, count:Int}>();
 		for (type in types) {
-			final fileName = type.location.substring(0, type.location.indexOf(":"));
+			final fileName = type.location.locationFileName();
 
 			for (field in type.fields) {
 				for (branches in field.branches) {

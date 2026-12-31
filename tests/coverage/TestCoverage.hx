@@ -2,6 +2,7 @@ package coverage;
 
 import haxe.Exception;
 import haxe.PosInfos;
+import haxe.io.Path;
 import utest.Assert;
 import utest.ITest;
 import coverage.testee.ExpectedCoverageData;
@@ -73,6 +74,17 @@ class TestCoverage implements ITest {
 		data.addMissing(16, Field("doNothing3"));
 		data.save();
 		runTestee("coverage.testcases.MissingFields");
+	}
+
+	public function testAbsolutePath() {
+		var data:ExpectedCoverageData = new ExpectedCoverageData();
+		data.addMissing(8, Expression);
+		data.addMissing(12, Field("doNothing"));
+		data.addMissing(14, Field("doNothing2"));
+		data.addMissing(16, Field("doNothing3"));
+		data.save();
+		// on Windows this path has a colon after the drive letter
+		runTestee("coverage.testcases.MissingFields", Path.normalize(Path.join([Sys.getCwd(), "tests"])));
 	}
 
 	public function testReturns() {
@@ -188,19 +200,19 @@ class TestCoverage implements ITest {
 		runTestee("coverage.testcases.WithMacroPositions");
 	}
 
-	function runTestee(testeeClass:String, ?pos:PosInfos) {
+	function runTestee(testeeClass:String, testsFolder:String = "tests", ?pos:PosInfos) {
 		var params:Array<String> = [
 			"haxe",
 			"-cp",
 			"src",
 			"-cp",
-			"tests",
+			testsFolder,
 			"-lib",
 			"safety",
 			"-D",
 			"test-class=" + testeeClass,
 			"--macro",
-			'instrument.Instrumentation.coverage([\'$testeeClass\'],[\'tests\'],[])',
+			'instrument.Instrumentation.coverage([\'$testeeClass\'],[\'$testsFolder\'],[])',
 			"-main",
 			"coverage.testee.CoverageTestMain",
 			"--run",
