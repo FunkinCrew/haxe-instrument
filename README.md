@@ -11,7 +11,7 @@ additionally it will switch off all null safety metadata on types and fields inc
 
 for an example use of instrument run `haxe build.hxml` and play with different cli options (see commented out lines in `build.hxml`)
 
-requires Haxe 4.1.x or higher
+requires Haxe 4.3.0 or higher
 
 ## Coverage
 

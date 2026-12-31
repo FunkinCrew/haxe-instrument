@@ -2,6 +2,9 @@
 
 ## Funkin' fork
 
+- raised minimum Haxe version to 4.3.0
+- removed `safety` lib dependency
+- fixed exception in profiler when a function exits that was not recorded on entry
 - fixed coverage of files with absolute Windows paths getting assigned to made-up `SomeMacro` types
 - fixed endless loop in `ConsoleCoverageFileSummaryReporter` for files with paths starting with `./` or `../`
 - fixed exception in `ConsoleCoverageFileSummaryReporter` for files without a folder

@@ -16,7 +16,6 @@ typedef Serializer =
   var unserialize:Int;
 }
 
-#if (haxe >= version("4.3.0"))
 class TernaryBranches
 {
   public function new()
@@ -108,4 +107,3 @@ class TernaryBranches
     new TernaryBranches().run();
   }
 }
-#end

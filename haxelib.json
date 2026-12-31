@@ -13,8 +13,6 @@
 	"contributors": [
 		"AlexHaxe"
 	],
-	"dependencies": {
-		"safety": ""
-	},
+	"dependencies": {},
 	"classPath": "src"
 }

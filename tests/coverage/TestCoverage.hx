@@ -180,7 +180,6 @@ class TestCoverage implements ITest
     runTestee("coverage.testcases.TryCatch");
   }
 
-  #if (haxe >= version("4.3.0"))
   public function testTernaryBranches()
   {
     var data:ExpectedCoverageData = new ExpectedCoverageData();
@@ -210,7 +209,6 @@ class TestCoverage implements ITest
     data.save();
     runTestee("coverage.testcases.TernaryBranches");
   }
-  #end
 
   public function testWithMacroPositions()
   {
@@ -234,8 +232,6 @@ class TestCoverage implements ITest
       "src",
       "-cp",
       testsFolder,
-      "-lib",
-      "safety",
       "-D",
       "test-class=" + testeeClass,
       "--macro",

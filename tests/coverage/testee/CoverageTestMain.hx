@@ -9,12 +9,10 @@ import coverage.testcases.MissingFields;
 import coverage.testcases.NullComparison;
 import coverage.testcases.Returns;
 import coverage.testcases.SwitchBranches;
+import coverage.testcases.TernaryBranches;
 import coverage.testcases.TryCatch;
 import coverage.testcases.WhileBranches;
 import coverage.testcases.WithMacroPositions;
-#if (haxe >= version("4.3.0"))
-import coverage.testcases.TernaryBranches;
-#end
 
 class CoverageTestMain
 {
@@ -25,9 +23,7 @@ class CoverageTestMain
     NullComparison.new,
     Returns.new,
     SwitchBranches.new,
-    #if (haxe >= version("4.3.0"))
     TernaryBranches.new,
-    #end
     TryCatch.new,
     WithMacroPositions.new,
     WhileBranches.new

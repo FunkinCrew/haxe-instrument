@@ -4,9 +4,7 @@ import haxe.Exception;
 import demo.flixel.FlxColor;
 import demo.flixel.FlxPathfinder.FlxTypedPathfinder;
 import demo.flixel.FlxPoint;
-#if (haxe >= version("4.2.0"))
 import demo.OpOverload.testOp;
-#end
 
 class MyTestApp
 {
@@ -20,13 +18,11 @@ class MyTestApp
     noBody3(true);
     noBody3(false);
     noBody5(11);
-    #if (haxe >= version("4.2.0"))
     moduleBody();
     moduleBody();
     moduleBody();
     moduleBody();
     moduleBody();
-    #end
     var image:ImageName = "test";
 
     trace(arrow(val));
@@ -72,9 +68,7 @@ class MyTestApp
 
     if (false) Sys.exit(0);
 
-    #if (haxe >= version("4.2.0"))
     testOp(true, false);
-    #end
 
     flx();
   }
@@ -152,10 +146,8 @@ class MyTestApp
   {
     if (val)
     {
-      #if (haxe >= version("4.2.0"))
       moduleBody();
       moduleBody();
-      #end
       return;
     }
     trace("nobody");
@@ -241,10 +233,8 @@ class MyTestApp
   }
 }
 
-#if (haxe >= version("4.2.0"))
 function moduleBody() trace("module level no body block");
 function download():String return "download";
-#end
 
 enum abstract Role(String) to String
 {
@@ -264,7 +254,6 @@ abstract Distance(Int) from Int
   }
 }
 
-#if (haxe >= version("4.2.0"))
 function testMe(a:Int, b:String):String
 {
   return switch [a, b]
@@ -277,4 +266,3 @@ function testMe(a:Int, b:String):String
       "C";
   }
 }
-#end

@@ -2,8 +2,11 @@
 -cp tests
 
 -lib utest
--lib safety
 -lib test-adapter
+
+# instrumentation turns null safety off, so this uninstrumented build is the one that checks the library
+--macro nullSafety("instrument", StrictThreaded)
+--macro include("instrument")
 
 -D instrument-coverage
 

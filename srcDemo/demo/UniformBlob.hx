@@ -20,7 +20,7 @@ class UniformBlob
   {
     if (locations.exists(_name))
     {
-      // final byteOffset = buffer.byteOffset + locations[_name].unsafe();
+      // final byteOffset = buffer.byteOffset + locations[_name];
       final byteMatrix = _matrix;
 
       // buffer.bytes.blit(byteOffset, byteMatrix.bytes, byteMatrix.byteOffset, 64);
@@ -31,7 +31,7 @@ class UniformBlob
   {
     if (locations.exists(_name))
     {
-      // final byteOffset = buffer.byteOffset + locations[_name].unsafe();
+      // final byteOffset = buffer.byteOffset + locations[_name];
       final byteVector = _vector;
 
       // buffer.bytes.blit(byteOffset, byteVector.bytes, byteVector.byteOffset, 16);
