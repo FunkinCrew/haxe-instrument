@@ -9,11 +9,13 @@ class Coverage
 
   static function loadContext():CoverageContext
   {
-    if (context == null)
+    var ctxt:Null<CoverageContext> = context;
+    if (ctxt == null)
     {
-      context = CoverageContext.contextFromJson();
+      ctxt = CoverageContext.contextFromJson();
+      context = ctxt;
     }
-    return context.sure();
+    return ctxt;
   }
 
   /**
@@ -39,10 +41,7 @@ class Coverage
    */
   public static function resetAttributableCoverage()
   {
-    if (CoverageContext.coveredAttributable != null)
-    {
-      CoverageContext.coveredAttributable.clear();
-    }
+    CoverageContext.coveredAttributable?.clear();
   }
 
   /**

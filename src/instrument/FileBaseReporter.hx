@@ -10,7 +10,7 @@ class FileBaseReporter
   {
     if (fileName == null)
     {
-      if ((defineFileName == null) || (defineFileName.sure().length <= 0) || (defineFileName == "1"))
+      if ((defineFileName == null) || (defineFileName.length <= 0) || (defineFileName == "1"))
       {
         fileName = defaultFileName;
       }
@@ -19,7 +19,7 @@ class FileBaseReporter
         fileName = defineFileName;
       }
     }
-    this.fileName = fileName.sure();
+    this.fileName = fileName;
   }
 
   function output(text:String)

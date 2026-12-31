@@ -125,39 +125,31 @@ class CoverageContext
 
   public static function logExpression(logId:Int)
   {
-    if (lock == null)
+    var mutex:Null<Mutex> = lock;
+    if (mutex == null)
     {
-      lock = new Mutex();
+      mutex = new Mutex();
+      lock = mutex;
     }
-    if (covered == null)
+    var counts:Null<Map<Int, Int>> = covered;
+    if (counts == null)
     {
-      covered = new Map<Int, Int>();
+      counts = new Map<Int, Int>();
+      covered = counts;
     }
-    if (coveredAttributable == null)
+    var attributableCounts:Null<Map<Int, Int>> = coveredAttributable;
+    if (attributableCounts == null)
     {
-      coveredAttributable = new Map<Int, Int>();
+      attributableCounts = new Map<Int, Int>();
+      coveredAttributable = attributableCounts;
     }
-    lock.sure().acquire();
+    mutex.acquire();
     #if debug_log_expression
     Sys.println(findLogId(logId));
     #end
-    if (covered.sure().exists(logId))
-    {
-      covered.sure().set(logId, covered.sure().get(logId).sure() + 1);
-    }
-    else
-    {
-      covered.sure().set(logId, 1);
-    }
-    if (coveredAttributable.sure().exists(logId))
-    {
-      coveredAttributable.sure().set(logId, coveredAttributable.sure().get(logId).sure() + 1);
-    }
-    else
-    {
-      coveredAttributable.sure().set(logId, 1);
-    }
-    lock.sure().release();
+    counts.set(logId, (counts.get(logId) ?? 0) + 1);
+    attributableCounts.set(logId, (attributableCounts.get(logId) ?? 0) + 1);
+    mutex.release();
   }
 
   #if debug_log_expression
@@ -210,15 +202,8 @@ class CoverageContext
 
     if (coveredData != null)
     {
-      final coveredIds:Map<Int, Int> = coveredData.sure();
-      coverageCallback = function getCoverage(id:Int):Int
-      {
-        if (coveredIds.exists(id))
-        {
-          return coveredIds.get(id).sure();
-        }
-        return 0;
-      }
+      final coveredIds:Map<Int, Int> = coveredData;
+      coverageCallback = (id:Int) -> coveredIds.get(id) ?? 0;
     }
 
     filesCovered = 0;
@@ -260,12 +245,8 @@ class CoverageContext
     var fileMap:Map<String, FileInfo> = new Map<String, FileInfo>();
     for (type in types)
     {
-      var fileInfo:FileInfo;
-      if (fileMap.exists(type.file))
-      {
-        fileInfo = fileMap.get(type.file).sure();
-      }
-      else
+      var fileInfo:Null<FileInfo> = fileMap.get(type.file);
+      if (fileInfo == null)
       {
         fileInfo = new FileInfo(type.file, type.pack);
         fileMap.set(type.file, fileInfo);
@@ -289,12 +270,8 @@ class CoverageContext
     var packageMap:Map<String, PackageInfo> = new Map<String, PackageInfo>();
     for (type in types)
     {
-      var packInfo:PackageInfo;
-      if (packageMap.exists(type.pack))
-      {
-        packInfo = packageMap.get(type.pack).sure();
-      }
-      else
+      var packInfo:Null<PackageInfo> = packageMap.get(type.pack);
+      if (packInfo == null)
       {
         packInfo = new PackageInfo(type.pack, allFiles);
         packageMap.set(type.pack, packInfo);

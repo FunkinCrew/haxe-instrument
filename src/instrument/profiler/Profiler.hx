@@ -16,22 +16,24 @@ import instrument.profiler.summary.HierarchicalData;
 class Profiler
 {
   static var profilerId:Null<Int>;
-  static var pendingCalls:Null<Map<String, CallData>>;
-  static var lock:Null<Mutex>;
-  static var reporter:Null<Array<IProfilerReporter>>;
   static var completed:Bool = false;
-  static var threads:Null<Array<Thread>>;
-  static var threadContexts:Null<Map<Int, ThreadSummaryContext>>;
-  static var lastExits:Null<Map<Int, CallData>>;
+
+  // __init__ assigns the fields below before any instrumented code can run, which the null safety checker cannot see.
+  // initializing them here instead would run too late for code called from static initializers of other types.
+  @:nullSafety(Off) static var pendingCalls:Map<String, CallData>;
+  @:nullSafety(Off) static var lock:Mutex;
+  @:nullSafety(Off) static var reporter:Array<IProfilerReporter>;
+  @:nullSafety(Off) static var threads:Array<Thread>;
+  @:nullSafety(Off) static var threadContexts:Map<Int, ThreadSummaryContext>;
+  @:nullSafety(Off) static var lastExits:Map<Int, CallData>;
 
   static function getThreadContext():ThreadSummaryContext
   {
-    var context:Null<ThreadSummaryContext> = null;
-
-    lock.sure().acquire();
+    lock.acquire();
 
     var threadId:Int = determineThreadId();
-    if (!threadContexts.sure().exists(threadId))
+    var context:Null<ThreadSummaryContext> = threadContexts.get(threadId);
+    if (context == null)
     {
       context = {
         threadId: threadId,
@@ -39,16 +41,12 @@ class Profiler
         flatSummary: new FlatSummary(),
         hierarchicalSummary: new HierarchicalSummary(threadId)
       };
-      threadContexts.sure().set(threadId, context);
-    }
-    else
-    {
-      context = threadContexts.sure().get(threadId);
+      threadContexts.set(threadId, context);
     }
 
-    lock.sure().release();
+    lock.release();
 
-    return context.sure();
+    return context;
   }
 
   static function determineThreadId():Int
@@ -57,10 +55,6 @@ class Profiler
     return eval.vm.NativeThread.self().id();
     #else
     var currentThread:Thread = Thread.current();
-    if (threads == null)
-    {
-      threads = [];
-    }
     var index:Int = 0;
     for (index in 0...threads.length)
     {
@@ -92,7 +86,7 @@ class Profiler
     {
       return -1;
     }
-    lock.sure().acquire();
+    lock.acquire();
     var newId:Int = nextId();
     var data:CallData = {
       id: newId,
@@ -107,18 +101,18 @@ class Profiler
 
     commitLastCallData(context);
 
-    pendingCalls.sure().set('$newId', data);
+    pendingCalls.set('$newId', data);
 
     for (s in [context.flatSummary, context.hierarchicalSummary])
     {
       s.enterFunction(data);
     }
-    for (r in reporter.sure())
+    for (r in reporter)
     {
       r.enterFunction(data);
     }
     context.itsMe = false;
-    lock.sure().release();
+    lock.release();
 
     return newId;
   }
@@ -139,18 +133,18 @@ class Profiler
       return;
     }
     context.itsMe = true;
-    lock.sure().acquire();
-    var data:Null<CallData> = pendingCalls.sure().get('$id').sure();
+    lock.acquire();
+    var data:Null<CallData> = pendingCalls.get('$id');
     if (data == null)
     {
       context.itsMe = false;
-      lock.sure().release();
+      lock.release();
       return;
     }
     data.endTime = Timer.stamp();
     commitLastCallData(context);
     lastExits.set(context.threadId, data);
-    lock.sure().release();
+    lock.release();
     context.itsMe = false;
   }
 
@@ -170,12 +164,12 @@ class Profiler
       return;
     }
     context.itsMe = true;
-    lock.sure().acquire();
+    lock.acquire();
 
     var lastCalldata:Null<CallData> = lastExits.get(context.threadId);
     if (lastCalldata == null)
     {
-      lock.sure().release();
+      lock.release();
       context.itsMe = false;
       return;
     }
@@ -183,11 +177,11 @@ class Profiler
     {
       lastExits.remove(context.threadId);
       context.itsMe = false;
-      lock.sure().release();
+      lock.release();
       return;
     }
     commitLastCallData(context);
-    lock.sure().release();
+    lock.release();
     context.itsMe = false;
   }
 
@@ -206,7 +200,7 @@ class Profiler
     context.itsMe = true;
     completed = true;
 
-    for (threadId => ctx in threadContexts.sure())
+    for (threadId => ctx in threadContexts)
     {
       ctx.itsMe = true;
       commitLastCallData(ctx);
@@ -219,7 +213,7 @@ class Profiler
     var summary:Array<CallSummaryData> = [];
     var root:HierarchicalData = new HierarchicalData(null, null);
     var duration:Float = 0;
-    for (_ => ctx in threadContexts.sure())
+    for (_ => ctx in threadContexts)
     {
       root.addChildNode(ctx.hierarchicalSummary.root);
       duration += ctx.hierarchicalSummary.root.duration;
@@ -230,11 +224,11 @@ class Profiler
     }
     root.setDuration(duration);
 
-    for (r in reporter.sure())
+    for (r in reporter)
     {
       r.endProfiler(summary, root);
     }
-    for (_ => ctx in threadContexts.sure())
+    for (_ => ctx in threadContexts)
     {
       ctx.itsMe = false;
     }
@@ -249,12 +243,12 @@ class Profiler
     {
       return;
     }
-    pendingCalls.sure().remove('$lastCalldata.id');
+    pendingCalls.remove('$lastCalldata.id');
     for (s in [context.flatSummary, context.hierarchicalSummary])
     {
       s.exitFunction(lastCalldata);
     }
-    for (r in reporter.sure())
+    for (r in reporter)
     {
       r.exitFunction(lastCalldata);
     }
@@ -275,8 +269,9 @@ class Profiler
   {
     completed = false;
     lock = new Mutex();
-    lock.sure().acquire();
+    lock.acquire();
 
+    threads = [];
     threadContexts = new Map<Int, ThreadSummaryContext>();
     pendingCalls = new Map<String, CallData>();
     lastExits = new Map<Int, CallData>();
@@ -284,37 +279,37 @@ class Profiler
     reporter = [];
 
     #if profiler_console_detail_reporter
-    reporter.sure().push(new instrument.profiler.reporter.ConsoleDetailReporter());
+    reporter.push(new instrument.profiler.reporter.ConsoleDetailReporter());
     #end
 
     #if profiler_console_missing_reporter
-    reporter.sure().push(new instrument.profiler.reporter.ConsoleMissedExitReporter());
+    reporter.push(new instrument.profiler.reporter.ConsoleMissedExitReporter());
     #end
 
     #if profiler_console_summary_reporter
-    reporter.sure().push(new instrument.profiler.reporter.ConsoleSummaryReporter());
+    reporter.push(new instrument.profiler.reporter.ConsoleSummaryReporter());
     #end
 
     #if profiler_console_hierarchy_reporter
-    reporter.sure().push(new instrument.profiler.reporter.ConsoleHierarchyReporter());
+    reporter.push(new instrument.profiler.reporter.ConsoleHierarchyReporter());
     #end
 
     #if profiler_csv_reporter
-    reporter.sure().push(new instrument.profiler.reporter.CSVSummaryReporter());
+    reporter.push(new instrument.profiler.reporter.CSVSummaryReporter());
     #end
 
     #if profiler_d3_reporter
-    reporter.sure().push(new instrument.profiler.reporter.D3FlameHierarchyReporter());
+    reporter.push(new instrument.profiler.reporter.D3FlameHierarchyReporter());
     #end
 
     #if profiler_cpuprofile_reporter
-    reporter.sure().push(new instrument.profiler.reporter.CPUProfileReporter());
+    reporter.push(new instrument.profiler.reporter.CPUProfileReporter());
     #end
 
-    for (r in reporter.sure())
+    for (r in reporter)
     {
       r.startProfiler();
     }
-    lock.sure().release();
+    lock.release();
   }
 }

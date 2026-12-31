@@ -56,7 +56,7 @@ class HierarchicalSummary implements ISummary
   public function exitFunction(data:CallData)
   {
     lock.acquire();
-    var current:HierarchicalData = stack.pop().sure();
+    var current:HierarchicalData = stack.pop() ?? throw "exitFunction called without a matching enterFunction";
     current.addDuration(data);
     lock.release();
   }

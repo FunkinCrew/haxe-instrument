@@ -43,11 +43,12 @@ class ConsoleHierarchyReporter implements IProfilerReporter
     {
       output(indent + "+ " + tree.location + ": " + tree.className + "." + tree.functionName + " " + tree.count + " " + (tree.duration * 1000) + "ms");
     }
-    if (tree.childs == null)
+    var childNodes:Null<Array<HierarchicalData>> = tree.childs;
+    if (childNodes == null)
     {
       return;
     }
-    for (child in tree.childs.sure())
+    for (child in childNodes)
     {
       printTree(child, indent + "---");
     }

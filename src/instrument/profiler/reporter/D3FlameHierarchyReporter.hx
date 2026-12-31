@@ -30,7 +30,7 @@ class D3FlameHierarchyReporter extends FileBaseReporter implements IProfilerRepo
     var d3Root:Null<D3FlameNode> = buildD3FlameData(root);
     if (d3Root != null)
     {
-      outputFlame(d3Root.sure());
+      outputFlame(d3Root);
     }
   }
 

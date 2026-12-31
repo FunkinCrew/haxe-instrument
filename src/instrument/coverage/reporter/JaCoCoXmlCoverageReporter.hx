@@ -142,15 +142,15 @@ class JaCoCoXmlCoverageReporter extends FileBaseReporter implements ICoverageRep
     count:Int,
     covered:Int)
   {
-    if (lineInfo.exists(line))
+    var info:Null<JacocoLineCounters> = lineInfo.get(line);
+    if (info != null)
     {
-      var info:JacocoLineCounters = lineInfo.get(line).sure();
       info.coveredExpr += covered;
       info.missedExpr += (count - covered);
     }
     else
     {
-      var info:JacocoLineCounters = {
+      info = {
         line: line,
         missedExpr: count - covered,
         coveredExpr: covered,
@@ -166,15 +166,15 @@ class JaCoCoXmlCoverageReporter extends FileBaseReporter implements ICoverageRep
     count:Int,
     covered:Int)
   {
-    if (lineInfo.exists(line))
+    var info:Null<JacocoLineCounters> = lineInfo.get(line);
+    if (info != null)
     {
-      var info:JacocoLineCounters = lineInfo.get(line).sure();
       info.coveredBranches += covered;
       info.missedBranches += (count - covered);
     }
     else
     {
-      var info:JacocoLineCounters = {
+      info = {
         line: line,
         missedExpr: 0,
         coveredExpr: 0,
@@ -190,12 +190,8 @@ class JaCoCoXmlCoverageReporter extends FileBaseReporter implements ICoverageRep
     var fileMap:Map<String, FileInfo> = new Map<String, FileInfo>();
     for (type in pack.types)
     {
-      var fileInfo:FileInfo;
-      if (fileMap.exists(type.file))
-      {
-        fileInfo = fileMap.get(type.file).sure();
-      }
-      else
+      var fileInfo:Null<FileInfo> = fileMap.get(type.file);
+      if (fileInfo == null)
       {
         fileInfo = new FileInfo(type.file, pack.pack);
         fileMap.set(type.file, fileInfo);

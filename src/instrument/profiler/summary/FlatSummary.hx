@@ -40,8 +40,8 @@ class FlatSummary implements ISummary
       };
       summary.set(data.location, callSummary);
     }
-    callSummary.sure().count++;
-    callSummary.sure().duration += data.endTime - data.startTime;
+    callSummary.count++;
+    callSummary.duration += data.endTime - data.startTime;
     lock.release();
   }
 }

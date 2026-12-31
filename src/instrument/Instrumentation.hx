@@ -1,5 +1,8 @@
 package instrument;
 
+#if (haxe_ver < 4.3)
+#error "instrument requires Haxe 4.3.0 or higher"
+#end
 import haxe.extern.EitherType;
 import haxe.io.Path;
 #if (sys || nodejs)
@@ -716,7 +719,7 @@ class Instrumentation
         var instumentedExpr:Expr = expr.map(instrumentExpr);
         switch (e.expr)
         {
-          case #if (haxe >= version("4.3.0")) EField(e, field, kind) #else EField(e, field) #end:
+          case EField(e, field, _):
             if (field == "exit")
             {
               switch (e.expr)
@@ -816,18 +819,14 @@ class Instrumentation
           {
             v2.isFinal = v.isFinal;
           }
-          #if (haxe >= version("4.3.0"))
           if (v.isStatic != null)
           {
             v2.isStatic = v.isStatic;
           }
-          #end
-          #if (haxe >= version("4.2.0"))
           if (v.meta != null)
           {
             v2.meta = v.meta;
           }
-          #end
           ret.push(v2);
         }
         {
@@ -868,22 +867,18 @@ class Instrumentation
               expr: EBinop(op, e1, e2),
               pos: expr.pos
             }, branchesInfo);
-          #if (haxe >= version("4.3.0"))
           case OpNullCoal:
             var branchesInfo:BranchesInfo = makeBranchesInfo(expr);
             coverNullCoal(e1, e2, branchesInfo);
-          #end
           default:
             expr.map(instrumentExpr);
         }
-      #if (haxe >= version("4.3.0"))
       case EField(e, field, Safe):
         e = instrumentExpr(ensureBlockExpr(e));
         {
           expr: EField(e, field, Safe),
           pos: expr.pos
         };
-      #end
       default:
         expr.map(instrumentExpr);
     }
@@ -1378,7 +1373,6 @@ class Instrumentation
     };
   }
 
-  #if (haxe >= version("4.3.0"))
   static function coverNullCoal(exprLeft:Expr, exprRight:Expr, branchesInfo:BranchesInfo):Expr
   {
     switch (context.level)
@@ -1450,7 +1444,6 @@ class Instrumentation
       pos: exprLeft.pos
     };
   }
-  #end
 
   static function hasAllReturns(expr:Expr):Bool
   {

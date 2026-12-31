@@ -267,7 +267,7 @@ class ConsoleCoverageFileSummaryReporter implements ICoverageReporter
     var lastCount:Int = 0;
     for (prefix in prefixCandidates)
     {
-      var count:Int = prefixCandidateCounter.get(prefix).sure();
+      var count:Int = prefixCandidateCounter.get(prefix) ?? throw 'no count for prefix $prefix';
       if (lastPrefix.length <= 0)
       {
         lastPrefix = prefix;
@@ -351,14 +351,7 @@ class ConsoleCoverageFileSummaryReporter implements ICoverageReporter
   function addPrefix(prefixCandidates:Map<String, Int>,
     prefix:String)
   {
-    if (prefixCandidates.exists(prefix))
-    {
-      prefixCandidates.set(prefix, prefixCandidates.get(prefix).sure() + 1);
-    }
-    else
-    {
-      prefixCandidates.set(prefix, 1);
-    }
+    prefixCandidates.set(prefix, (prefixCandidates.get(prefix) ?? 0) + 1);
   }
 
   function output(text:String)

@@ -12,7 +12,7 @@ class HierarchicalData
   public var count(default, null):Int;
   public var duration(default, null):Float;
   public var lastStartTime(default, null):Float;
-  public var firstStartTime(get, null):Float;
+  public var firstStartTime(get, never):Float;
   public var lastEndTime(get, null):Float;
 
   public function new(data:Null<CallData>, parent:Null<HierarchicalData>)
@@ -32,12 +32,12 @@ class HierarchicalData
         endTime: 0
       };
     }
-    id = data.sure().id;
-    location = data.sure().location;
-    className = data.sure().className;
-    functionName = data.sure().functionName;
-    lastStartTime = data.sure().startTime;
-    lastEndTime = data.sure().endTime;
+    id = data.id;
+    location = data.location;
+    className = data.className;
+    functionName = data.functionName;
+    lastStartTime = data.startTime;
+    lastEndTime = data.endTime;
     count = 0;
     duration = 0;
   }
@@ -83,15 +83,12 @@ class HierarchicalData
   {
     if (calls.length <= 0)
     {
-      if (childs == null)
+      var childNodes:Null<Array<HierarchicalData>> = childs;
+      if (childNodes == null || childNodes.length <= 0)
       {
         return 0;
       }
-      if (childs.length <= 0)
-      {
-        return 0;
-      }
-      return childs[0].firstStartTime;
+      return childNodes[0].firstStartTime;
     }
     return calls[0].startTime;
   }
@@ -100,15 +97,12 @@ class HierarchicalData
   {
     if (calls.length <= 0)
     {
-      if (childs == null)
+      var childNodes:Null<Array<HierarchicalData>> = childs;
+      if (childNodes == null || childNodes.length <= 0)
       {
         return 0;
       }
-      if (childs.length <= 0)
-      {
-        return 0;
-      }
-      var val:Float = childs[childs.length - 1].lastEndTime;
+      var val:Float = childNodes[childNodes.length - 1].lastEndTime;
       if (val < 0)
       {
         val = lastEndTime;
@@ -125,13 +119,14 @@ class HierarchicalData
 
   public function addChild(data:CallData):HierarchicalData
   {
-    if (childs == null)
+    var childNodes:Null<Array<HierarchicalData>> = childs;
+    if (childNodes == null)
     {
       var child:HierarchicalData = new HierarchicalData(data, this);
       childs = [child];
       return child;
     }
-    for (child in childs.sure())
+    for (child in childNodes)
     {
       if (child.location == data.location)
       {
@@ -139,29 +134,31 @@ class HierarchicalData
       }
     }
     var child:HierarchicalData = new HierarchicalData(data, this);
-    childs.sure().push(child);
+    childNodes.push(child);
     return child;
   }
 
   public function addChildNode(node:HierarchicalData)
   {
     node.parent = this;
-    if (childs == null)
+    var childNodes:Null<Array<HierarchicalData>> = childs;
+    if (childNodes == null)
     {
       childs = [node];
       return;
     }
-    childs.sure().push(node);
+    childNodes.push(node);
   }
 
   public function getTotalHitCount():Int
   {
     var hits:Int = count;
-    if (childs == null)
+    var childNodes:Null<Array<HierarchicalData>> = childs;
+    if (childNodes == null)
     {
       return hits;
     }
-    for (child in childs)
+    for (child in childNodes)
     {
       hits += child.getTotalHitCount();
     }

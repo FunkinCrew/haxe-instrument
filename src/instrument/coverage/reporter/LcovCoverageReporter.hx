@@ -21,9 +21,10 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
     var fileTypeMap:Map<String, Array<TypeInfo>> = new Map<String, Array<TypeInfo>>();
     for (type in context.types)
     {
-      if (fileTypeMap.exists(type.file))
+      var fileTypes:Null<Array<TypeInfo>> = fileTypeMap.get(type.file);
+      if (fileTypes != null)
       {
-        fileTypeMap.get(type.file).sure().push(type);
+        fileTypes.push(type);
         continue;
       }
       fileTypeMap.set(type.file, [type]);
@@ -121,18 +122,11 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
           }
           for (line in expr.startLine...expr.endLine + 1)
           {
-            var count:Int = 0;
-            if (!lineCov.exists(line))
+            var count:Null<Int> = lineCov.get(line);
+            if (count == null || count > expr.count)
             {
               lineCov.set(line, expr.count);
-              continue;
             }
-            count = lineCov.get(line).sure();
-            if (count <= expr.count)
-            {
-              continue;
-            }
-            lineCov.set(line, expr.count);
           }
         }
 
@@ -157,11 +151,11 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
     }
     for (line in 0...maxLineNumber + 1)
     {
-      if (!lineCov.exists(line))
+      var count:Null<Int> = lineCov.get(line);
+      if (count == null)
       {
         continue;
       }
-      var count:Int = lineCov.get(line).sure();
       text.add(makeLine("DA", '${line},${count}'));
     }
     text.add("\n");
@@ -207,14 +201,8 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
                 branch: branch.id,
                 count: branch.count
               };
-            if (!lineCov.exists(branch.startLine))
-            {
-              lineCov.set(branch.startLine, cov);
-              continue;
-            }
-            var oldCov:
-              {block:Int, branch:Int, count:Int} = lineCov.get(branch.startLine).sure();
-            if (oldCov.count > cov.count)
+            var oldCov:Null<{block:Int, branch:Int, count:Int}> = lineCov.get(branch.startLine);
+            if (oldCov == null || oldCov.count > cov.count)
             {
               lineCov.set(branch.startLine, cov);
             }
@@ -227,7 +215,7 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
     for (line in lines)
     {
       var cov:
-        {block:Int, branch:Int, count:Int} = lineCov.get(line).sure();
+        {block:Int, branch:Int, count:Int} = lineCov.get(line) ?? throw 'no branch coverage for line $line';
       if (cov.count <= 0)
       {
         text.add(makeLine("BRDA", '${line},${cov.block},${cov.branch},-'));

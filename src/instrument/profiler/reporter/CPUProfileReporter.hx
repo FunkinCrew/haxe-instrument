@@ -34,28 +34,29 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
   public function endProfiler(summary:Array<CallSummaryData>,
     root:HierarchicalData)
   {
-    if (root.childs.length <= 1)
+    var childNodes:Null<Array<HierarchicalData>> = root.childs;
+    if (childNodes == null || childNodes.length <= 1)
     {
       var profile:Null<CPUProfileTwo> = buildCPUProfileTwo(root);
       if (profile != null)
       {
-        outputProfileTwo(profile.sure());
+        outputProfileTwo(profile);
       }
     }
     else
     {
       var name:String = fileName;
       var path:Path = new Path(fileName);
-      for (child in root.childs)
+      for (child in childNodes)
       {
         fileName = Path.join([
-          path.dir,
+          path.dir ?? "",
           path.file + '_${child.location}.${path.ext}'
         ]);
         var profile:Null<CPUProfileTwo> = buildCPUProfileTwo(child);
         if (profile != null)
         {
-          outputProfileTwo(profile.sure());
+          outputProfileTwo(profile);
         }
       }
       fileName = name;
@@ -123,11 +124,11 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
   // 	var lineNum:Int = -1;
   // 	if (index > 0) {
   // 		url = tree.location.substr(0, index);
-  // 		lineNum = Std.parseInt(tree.sure().location.substr(index + 1)).sure();
+  // 		lineNum = Std.parseInt(tree.location.substr(index + 1));
   // 	}
   // 	var cpuNode:CPUProfileNodeOne = makeNodeOne(tree.functionName, lineNum, url, tree.id, head.scriptId, tree.count, tree.functionName);
   // 	if (tree.childs != null) {
-  // 		for (child in tree.childs.sure()) {
+  // 		for (child in tree.childs) {
   // 			collectChildNodesOne(child, head, cpuNode, samples, timeDeltas);
   // 		}
   // 	}
@@ -211,7 +212,7 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
     if (index > 0)
     {
       url = tree.location.substr(0, index);
-      lineNum = Std.parseInt(tree.sure().location.substr(index + 1)).sure();
+      lineNum = Std.parseInt(tree.location.substr(index + 1)) ?? throw 'no line number in location ${tree.location}';
       columnNum = 0;
       scriptId = '${getScriptId(tree.className)}';
     }
@@ -237,29 +238,31 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
     // if (tree.parent != null) {
     // 	cpuNode.parent = tree.parent.id;
     // }
-    if (tree.childs != null)
+    var childNodes:Null<Array<HierarchicalData>> = tree.childs;
+    if (childNodes != null)
     {
-      cpuNode.children = tree.childs.map(c -> c.id);
+      cpuNode.children = childNodes.map(c -> c.id);
     }
     profile.nodes.push(cpuNode);
     for (call in tree.calls)
     {
+      var parent:HierarchicalData = tree.parent ?? throw 'called function ${tree.location} has no parent';
       trace(tree.id + " " + call.startTime + " " + call.endTime);
       deltaSamples.push({
         id: tree.id,
         sampleTime: call.startTime
       });
       deltaSamples.push({
-        id: tree.parent.id,
+        id: parent.id,
         sampleTime: call.endTime
       });
     }
     // samples.push(tree.id);
     // timeDeltas.push(Math.floor((tree.lastStartTime) * 1000) - startTime);
 
-    if (tree.childs != null)
+    if (childNodes != null)
     {
-      for (child in tree.childs.sure())
+      for (child in childNodes)
       {
         collectChildNodesTwo(child, profile, deltaSamples);
       }
@@ -281,9 +284,10 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
 
   function getScriptId(name:String):Int
   {
-    if (scriptIds.exists(name))
+    var scriptId:Null<Int> = scriptIds.get(name);
+    if (scriptId != null)
     {
-      return scriptIds.get(name);
+      return scriptId;
     }
     scriptIds.set(name, nextScriptId);
     return nextScriptId++;

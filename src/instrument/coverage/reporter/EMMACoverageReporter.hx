@@ -92,12 +92,8 @@ class EMMACoverageReporter extends FileBaseReporter implements ICoverageReporter
     var fileMap:Map<String, FileInfo> = new Map<String, FileInfo>();
     for (type in pack.types)
     {
-      var fileInfo:FileInfo;
-      if (fileMap.exists(type.file))
-      {
-        fileInfo = fileMap.get(type.file).sure();
-      }
-      else
+      var fileInfo:Null<FileInfo> = fileMap.get(type.file);
+      if (fileInfo == null)
       {
         fileInfo = new FileInfo(type.file, pack.pack);
         fileMap.set(type.file, fileInfo);
