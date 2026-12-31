@@ -3,6 +3,7 @@ package coverage.testee;
 import haxe.macro.Context;
 import instrument.coverage.Coverage;
 import instrument.coverage.reporter.LcovCoverageReporter;
+import coverage.testcases.Comprehensions;
 import coverage.testcases.IfBranches;
 import coverage.testcases.IgnoredCoverage;
 import coverage.testcases.MissingFields;
@@ -17,6 +18,7 @@ import coverage.testcases.WithMacroPositions;
 class CoverageTestMain
 {
   final includeTestCases:Array<() -> ICoverageTestee> = [
+    Comprehensions.new,
     IfBranches.new,
     IgnoredCoverage.new,
     MissingFields.new,

@@ -228,6 +228,13 @@ class TestCoverage implements ITest
     runTestee("coverage.testcases.WithMacroPositions");
   }
 
+  public function testComprehensions()
+  {
+    var data:ExpectedCoverageData = new ExpectedCoverageData();
+    data.save();
+    runTestee("coverage.testcases.Comprehensions");
+  }
+
   function runTestee(testeeClass:String, testsFolder:String = "tests", ?pos:PosInfos)
   {
     var params:Array<String> = [

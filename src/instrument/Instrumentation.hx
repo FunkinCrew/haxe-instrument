@@ -1229,19 +1229,8 @@ class Instrumentation
     branchesInfo.addBranch(branchTrue);
     branchesInfo.addBranch(branchFalse);
 
-    var ifReturnNoElse:Bool = false;
-    if (elseExpr == null)
-    {
-      if (hasAllReturns(ifExpr))
-      {
-        ifReturnNoElse = true;
-      }
-      elseExpr = {
-        expr: EConst(CIdent("null")),
-        pos: cond.pos
-      };
-    }
-    else
+    var ifReturns:Bool = hasAllReturns(ifExpr);
+    if (elseExpr != null)
     {
       elseExpr = instrumentExpr(ensureBlockExpr(elseExpr));
     }
@@ -1261,22 +1250,34 @@ class Instrumentation
       ])),
       pos: ifExpr.pos
     };
-    var falseExpr:Expr = if (ifReturnNoElse) null else {
-      expr: EBlock(addExprOrBlock(elseExpr, [
-        macro instrument.coverage.CoverageContext.logBranch($v{branchFalse.id}),
-        logExpression(elseExpr)
-      ])),
-      pos: elseExpr.pos
-    };
-    var ifExpr:Expr = {
+    var exprs:Array<Expr> = [varExpr];
+    var falseExprs:Array<Expr> = [macro instrument.coverage.CoverageContext.logBranch($v{branchFalse.id})];
+    var falseExpr:Null<Expr> = null;
+    if (elseExpr == null)
+    {
+      if (!ifReturns)
+      {
+        falseExprs.push(logExpression(cond));
+      }
+      // the original `if` has to stay the last expression and must not gain an `else`,
+      // otherwise array and map comprehensions add an element whenever the condition is false
+      exprs.push({
+        expr: EIf(macro cast _instrumentValue, macro {}, macro $b{falseExprs}),
+        pos: cond.pos
+      });
+    }
+    else
+    {
+      falseExprs.push(logExpression(elseExpr));
+      falseExpr = {
+        expr: EBlock(addExprOrBlock(elseExpr, falseExprs)),
+        pos: elseExpr.pos
+      };
+    }
+    exprs.push({
       expr: EIf(macro cast _instrumentValue, trueExpr, falseExpr),
       pos: cond.pos
-    };
-    var exprs:Array<Expr> = [varExpr, ifExpr];
-    if (ifReturnNoElse)
-    {
-      exprs.push(macro instrument.coverage.CoverageContext.logBranch($v{branchFalse.id}));
-    }
+    });
     return {
       expr: EBlock(exprs),
       pos: cond.pos
