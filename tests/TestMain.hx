@@ -30,6 +30,11 @@ class TestMain
     var lcovData:Array<String> = [];
     for (fileName in FileSystem.readDirectory(Sys.getCwd()))
     {
+      if (~/codecov.*\.test\.json/.match(fileName))
+      {
+        FileSystem.deleteFile(fileName);
+        continue;
+      }
       if (!~/lcov.*\.test\.info/.match(fileName))
       {
         continue;

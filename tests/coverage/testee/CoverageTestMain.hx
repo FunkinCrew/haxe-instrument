@@ -2,11 +2,13 @@ package coverage.testee;
 
 import haxe.macro.Context;
 import instrument.coverage.Coverage;
+import instrument.coverage.reporter.CodecovCoverageReporter;
 import instrument.coverage.reporter.LcovCoverageReporter;
 import coverage.testcases.Comprehensions;
 import coverage.testcases.IfBranches;
 import coverage.testcases.IgnoredCoverage;
 import coverage.testcases.MissingFields;
+import coverage.testcases.NestedBranches;
 import coverage.testcases.NullComparison;
 import coverage.testcases.Returns;
 import coverage.testcases.SwitchBranches;
@@ -22,6 +24,7 @@ class CoverageTestMain
     IfBranches.new,
     IgnoredCoverage.new,
     MissingFields.new,
+    NestedBranches.new,
     NullComparison.new,
     Returns.new,
     SwitchBranches.new,
@@ -37,14 +40,15 @@ class CoverageTestMain
 
     var reporter:CoverageTestReporter = new CoverageTestReporter();
     var lcovReporter:LcovCoverageReporter = new LcovCoverageReporter('lcov.${testClassName}.test.info');
+    var codecovReporter:CodecovCoverageReporter = new CodecovCoverageReporter('codecov.${testClassName}.test.json');
     var clazz:Null<Class<Dynamic>> = Type.resolveClass(testClassName);
     if (clazz == null)
     {
-      Coverage.endCustomCoverage([lcovReporter, reporter]);
+      Coverage.endCustomCoverage([lcovReporter, codecovReporter, reporter]);
       return;
     }
     var instance:ICoverageTestee = Type.createInstance(clazz, []);
     instance.run();
-    Coverage.endCustomCoverage([lcovReporter, reporter]);
+    Coverage.endCustomCoverage([lcovReporter, codecovReporter, reporter]);
   }
 }

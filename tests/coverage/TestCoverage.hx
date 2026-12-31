@@ -1,8 +1,11 @@
 package coverage;
 
+import haxe.DynamicAccess;
 import haxe.Exception;
+import haxe.Json;
 import haxe.PosInfos;
 import haxe.io.Path;
+import sys.io.File;
 import utest.Assert;
 import utest.ITest;
 import coverage.testee.ExpectedCoverageData;
@@ -233,6 +236,38 @@ class TestCoverage implements ITest
     var data:ExpectedCoverageData = new ExpectedCoverageData();
     data.save();
     runTestee("coverage.testcases.Comprehensions");
+  }
+
+  public function testNestedBranches()
+  {
+    var data:ExpectedCoverageData = new ExpectedCoverageData();
+    // nested
+    data.addMissing(13, Branch);
+    data.addMissing(13, Expression);
+    data.addMissing(17, Branch);
+    data.addMissing(17, Expression);
+    data.addMissing(18, Expression);
+
+    // notCalled
+    data.addMissing(32, Field("notCalled"));
+    data.addMissing(34, Expression);
+    data.save();
+    runTestee("coverage.testcases.NestedBranches");
+
+    var nestedLines:String = "14:1 15:1 16:1 17:0 18:0 19:0 20:1 21:1";
+    var otherLines:String = "26:1 27:3 28:3 29:1 32:0 33:0 34:0 35:0 43:1 44:1";
+    var lcov:String = File.getContent("lcov.coverage.testcases.NestedBranches.test.info");
+    var lcovLines:Array<String> = [
+      for (line in lcov.split("\n")) if (line.startsWith("DA:")) line.substr(3).replace(",", ":")
+    ];
+    Assert.equals('13:1 $nestedLines $otherLines', lcovLines.join(" "));
+    Assert.stringContains("LF:19\nLH:12\n", lcov);
+
+    var codecov:{coverage:DynamicAccess<DynamicAccess<Any>>} = Json.parse(File.getContent("codecov.coverage.testcases.NestedBranches.test.json"));
+    var hits:Null<DynamicAccess<Any>> = codecov.coverage.get("tests/coverage/testcases/NestedBranches.hx");
+    var codecovLines:Array<String> = [for (line => hit in hits) '$line:$hit'];
+    codecovLines.sort(Reflect.compare);
+    Assert.equals('13:1/2 $nestedLines $otherLines'.replace("16:1", "16:1/2"), codecovLines.join(" "));
   }
 
   function runTestee(testeeClass:String, testsFolder:String = "tests", ?pos:PosInfos)

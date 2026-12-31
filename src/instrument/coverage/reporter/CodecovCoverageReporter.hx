@@ -46,8 +46,9 @@ class CodecovCoverageReporter extends FileBaseReporter implements ICoverageRepor
 
   function makeLineCoverage(file:FileInfo):Map<Int, String>
   {
-    var coverage:Map<Int, String> = new Map<Int, String>();
     var fileName = file.file;
+    var hits:LineHits = new LineHits(file.types, fileName);
+    var coverage:Map<Int, String> = [for (line in hits.lines) line => '${hits.get(line)}'];
 
     for (type in file.types)
     {
@@ -64,21 +65,6 @@ class CodecovCoverageReporter extends FileBaseReporter implements ICoverageRepor
             continue;
           }
           coverage.set(branches.startLine, '"${branches.branchesCovered}/${branches.branchCount}"');
-        }
-        for (expression in field.expressions)
-        {
-          if (!expression.location.startsWith(fileName))
-          {
-            continue;
-          }
-          for (line in expression.startLine...expression.endLine + 1)
-          {
-            if (coverage.exists(line))
-            {
-              continue;
-            }
-            coverage.set(line, '${expression.count}');
-          }
         }
       }
     }

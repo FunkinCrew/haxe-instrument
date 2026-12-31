@@ -43,8 +43,6 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
     text.add(makeLine("SF", file));
     text.add("\n");
 
-    var maxLineNumber:Int = 0;
-
     var num:Int = 0;
     for (type in types)
     {
@@ -91,83 +89,20 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
     text.add(makeLine("BRH", '$countH'));
     text.add("\n");
 
-    maxLineNumber = 0;
-    var lineCov:Map<Int, Int> = new Map<Int, Int>();
-    for (type in types)
+    var hits:LineHits = new LineHits(types, file);
+    countH = 0;
+    for (line in hits.lines)
     {
-      final fileName = type.location.locationFileName();
-      for (field in type.fields)
+      var count:Int = hits.get(line) ?? 0;
+      if (count > 0)
       {
-        if (!field.location.startsWith(fileName))
-        {
-          continue;
-        }
-        if (maxLineNumber < field.endLine)
-        {
-          maxLineNumber = field.endLine;
-        }
-        if (!field.isCovered())
-        {
-          for (line in field.startLine...field.endLine + 1)
-          {
-            lineCov.set(line, 0);
-          }
-          continue;
-        }
-        for (expr in field.expressions)
-        {
-          if (maxLineNumber < expr.endLine)
-          {
-            maxLineNumber = expr.endLine;
-          }
-          for (line in expr.startLine...expr.endLine + 1)
-          {
-            var count:Null<Int> = lineCov.get(line);
-            if (count == null || count > expr.count)
-            {
-              lineCov.set(line, expr.count);
-            }
-          }
-        }
-
-        for (branches in field.branches)
-        {
-          for (branch in branches.branches)
-          {
-            for (line in branch.startLine...branch.endLine + 1)
-            {
-              if (branch.count > 0)
-              {
-                lineCov.set(line, branch.count);
-              }
-            }
-            if (maxLineNumber < branch.endLine)
-            {
-              maxLineNumber = branch.endLine;
-            }
-          }
-        }
-      }
-    }
-    for (line in 0...maxLineNumber + 1)
-    {
-      var count:Null<Int> = lineCov.get(line);
-      if (count == null)
-      {
-        continue;
+        countH++;
       }
       text.add(makeLine("DA", '${line},${count}'));
     }
     text.add("\n");
 
-    countF = 0;
-    countH = 0;
-    for (type in types)
-    {
-      countF += type.lineCount;
-      countH += type.linesCovered;
-    }
-    text.add(makeLine("LF", '$countF'));
+    text.add(makeLine("LF", '${hits.lines.length}'));
     text.add(makeLine("LH", '$countH'));
     text.add("\n");
 
