@@ -261,10 +261,15 @@ class ConsoleCoverageFileSummaryReporter implements ICoverageReporter {
 	}
 
 	function addPrefixes(prefixCandidates:Map<String, Int>, fileName:String) {
-		var folder:String = new Path(fileName).dir.sure();
+		var folder:String = Path.directory(fileName);
 		while (folder.length > 0) {
 			addPrefix(prefixCandidates, folder + "/");
-			folder = Path.directory(folder);
+			var parent:String = Path.directory(folder);
+			if (parent == folder) {
+				// "." and ".." are their own parent folders
+				break;
+			}
+			folder = parent;
 		}
 	}
 

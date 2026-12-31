@@ -1,13 +1,14 @@
 import sys.FileSystem;
 import sys.io.File;
 import coverage.TestCoverage;
+import coverage.TestFileSummary;
 import utest.ITest;
 import utest.Runner;
 import utest.ui.text.DiagnosticsReport;
 
 class TestMain {
 	public static function main() {
-		var tests:Array<() -> ITest> = [TestCoverage.new];
+		var tests:Array<() -> ITest> = [TestCoverage.new, TestFileSummary.new];
 		final runner:Runner = new Runner();
 		runner.onComplete.add(_ -> {
 			FileSystem.deleteFile("tests/.missing-data.json");

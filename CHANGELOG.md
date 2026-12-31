@@ -3,6 +3,8 @@
 ## Funkin' fork
 
 - fixed coverage of files with absolute Windows paths getting assigned to made-up `SomeMacro` types
+- fixed endless loop in `ConsoleCoverageFileSummaryReporter` for files with paths starting with `./` or `../`
+- fixed exception in `ConsoleCoverageFileSummaryReporter` for files without a folder
 
 ## version 1.4.0 (2025-01-22)
 
