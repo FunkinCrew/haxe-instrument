@@ -8,11 +8,17 @@ class HierarchicalData
   public var functionName(default, null):String;
   public var parent(default, null):Null<HierarchicalData>;
   public var childs(default, null):Null<Array<HierarchicalData>>;
+
+  /**
+   * start and end times of every single call, stays empty without `-D profiler-cpuprofile-reporter`,
+   * because it keeps growing for as long as the program runs
+   */
   public var calls(default, null):Array<HierarchyCallData>;
+
   public var count(default, null):Int;
   public var duration(default, null):Float;
   public var lastStartTime(default, null):Float;
-  public var firstStartTime(get, never):Float;
+  public var firstStartTime(get, null):Float;
   public var lastEndTime(get, null):Float;
 
   public function new(data:Null<CallData>, parent:Null<HierarchicalData>)
@@ -37,6 +43,7 @@ class HierarchicalData
     className = data.className;
     functionName = data.functionName;
     lastStartTime = data.startTime;
+    firstStartTime = data.startTime;
     lastEndTime = data.endTime;
     count = 0;
     duration = 0;
@@ -49,18 +56,33 @@ class HierarchicalData
 
   public function increaseInvocations(data:CallData)
   {
+    #if profiler_cpuprofile_reporter
     calls.push({
       startTime: data.startTime,
       endTime: data.endTime
     });
+    #end
+    if (count <= 0)
+    {
+      firstStartTime = data.startTime;
+    }
+    lastEndTime = data.endTime;
     count++;
   }
 
   public function addDuration(data:CallData)
   {
-    calls[calls.length - 1].endTime = data.endTime;
     duration += data.endTime - data.startTime;
-    lastEndTime = data.endTime;
+    endLastCall(data.endTime);
+  }
+
+  function endLastCall(endTime:Float)
+  {
+    if (calls.length > 0)
+    {
+      calls[calls.length - 1].endTime = endTime;
+    }
+    lastEndTime = endTime;
   }
 
   public function setLastStartTime(startTime:Float)
@@ -71,17 +93,12 @@ class HierarchicalData
   public function setEndTime(endTime:Float)
   {
     duration += endTime - lastStartTime;
-    var lastCall:Null<HierarchyCallData> = calls[calls.length - 1];
-    if (lastCall != null)
-    {
-      lastCall.endTime = endTime;
-    }
-    lastEndTime = endTime;
+    endLastCall(endTime);
   }
 
   public function get_firstStartTime():Float
   {
-    if (calls.length <= 0)
+    if (count <= 0)
     {
       var childNodes:Null<Array<HierarchicalData>> = childs;
       if (childNodes == null || childNodes.length <= 0)
@@ -90,12 +107,12 @@ class HierarchicalData
       }
       return childNodes[0].firstStartTime;
     }
-    return calls[0].startTime;
+    return firstStartTime;
   }
 
   public function get_lastEndTime():Float
   {
-    if (calls.length <= 0)
+    if (count <= 0)
     {
       var childNodes:Null<Array<HierarchicalData>> = childs;
       if (childNodes == null || childNodes.length <= 0)
@@ -109,7 +126,7 @@ class HierarchicalData
       }
       return val;
     }
-    return calls[calls.length - 1].endTime;
+    return lastEndTime;
   }
 
   public function setDuration(duration:Float)

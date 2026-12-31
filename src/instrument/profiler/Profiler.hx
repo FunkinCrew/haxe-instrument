@@ -20,7 +20,7 @@ class Profiler
 
   // __init__ assigns the fields below before any instrumented code can run, which the null safety checker cannot see.
   // initializing them here instead would run too late for code called from static initializers of other types.
-  @:nullSafety(Off) static var pendingCalls:Map<String, CallData>;
+  @:nullSafety(Off) static var pendingCalls:Map<Int, CallData>;
   @:nullSafety(Off) static var lock:Mutex;
   @:nullSafety(Off) static var reporter:Array<IProfilerReporter>;
   @:nullSafety(Off) static var threads:Array<Thread>;
@@ -101,7 +101,7 @@ class Profiler
 
     commitLastCallData(context);
 
-    pendingCalls.set('$newId', data);
+    pendingCalls.set(newId, data);
 
     for (s in [context.flatSummary, context.hierarchicalSummary])
     {
@@ -134,7 +134,7 @@ class Profiler
     }
     context.itsMe = true;
     lock.acquire();
-    var data:Null<CallData> = pendingCalls.get('$id');
+    var data:Null<CallData> = pendingCalls.get(id);
     if (data == null)
     {
       context.itsMe = false;
@@ -243,7 +243,7 @@ class Profiler
     {
       return;
     }
-    pendingCalls.remove('$lastCalldata.id');
+    pendingCalls.remove(lastCalldata.id);
     for (s in [context.flatSummary, context.hierarchicalSummary])
     {
       s.exitFunction(lastCalldata);
@@ -273,7 +273,7 @@ class Profiler
 
     threads = [];
     threadContexts = new Map<Int, ThreadSummaryContext>();
-    pendingCalls = new Map<String, CallData>();
+    pendingCalls = new Map<Int, CallData>();
     lastExits = new Map<Int, CallData>();
 
     reporter = [];

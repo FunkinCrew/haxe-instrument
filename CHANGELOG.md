@@ -14,6 +14,8 @@
 - fixed profiling breaking compilation of arrow functions used as `Void` callbacks inside constructors
 - fixed coverage breaking compilation of `??` when the right side needs a type conversion, or the left side can't be `null` on static targets
 - fixed null safety errors in instrumented abstracts using `@:nullSafety`
+- fixed profiler never releasing finished calls
+- changed profiler to only store the times of every single call when using `-D profiler-cpuprofile-reporter`
 - fixed exception in profiler when a function exits that was not recorded on entry
 - fixed coverage of files with absolute Windows paths getting assigned to made-up `SomeMacro` types
 - fixed endless loop in `ConsoleCoverageFileSummaryReporter` for files with paths starting with `./` or `../`
