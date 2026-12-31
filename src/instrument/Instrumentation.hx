@@ -11,6 +11,7 @@ import sys.io.File;
 #end
 #if macro
 import haxe.display.Position.Location;
+import haxe.macro.CompilationServer;
 import haxe.macro.Compiler;
 import haxe.macro.Context;
 import haxe.macro.Expr;
@@ -46,6 +47,11 @@ class Instrumentation
   static var coverageContext:instrument.coverage.CoverageContext;
   static var context:InstrumentationContext;
   static var level:InstrumentationType = None;
+
+  /**
+   * all files with coverage instrumentation compiled by the current compilation server
+   */
+  @:persistent static var coveredFiles:Array<String> = [];
 
   public static function profiling(includes:IncludeExcludeFolders = null,
     folders:IncludeExcludeFolders = null,
@@ -126,6 +132,8 @@ class Instrumentation
       case Coverage | Both:
         return;
     }
+    // build macros don't run for modules cached by a compilation server, which would leave them out of the coverage data
+    CompilationServer.invalidateFiles(coveredFiles);
     for (pack in includePackCoverage)
     {
       Compiler.include(pack, true, excludePackCoverage, includeFolderCoverage);
@@ -629,6 +637,21 @@ class Instrumentation
     }
     if (isMain)
     {
+      if (context.returnType == null || isVoid(context.returnType))
+      {
+        // an early `return` only leaves the inner function, so reports still get generated
+        var body:Expr = {
+          expr: EFunction(FAnonymous, {
+            args: [],
+            expr: {
+              expr: EBlock(exprs),
+              pos: expr.pos
+            }
+          }),
+          pos: expr.pos
+        };
+        exprs = [macro ($body)()];
+      }
       exprs.push(macro instrument.Instrumentation.endInstrumentation(cast $v{instrument.Instrumentation.level}));
     }
     return {
@@ -1329,14 +1352,14 @@ class Instrumentation
     var trueExpr:Expr = {
       expr: EBlock([
         macro instrument.coverage.CoverageContext.logBranch($v{branchTrue.id}),
-        ifExpr
+        instrumentExpr(ifExpr)
       ]),
       pos: ifExpr.pos
     }
     var falseExpr:Expr = {
       expr: EBlock([
         macro instrument.coverage.CoverageContext.logBranch($v{branchFalse.id}),
-        elseExpr
+        instrumentExpr(elseExpr)
       ]),
       pos: elseExpr.pos
     }
@@ -1444,7 +1467,7 @@ class Instrumentation
       pos: exprLeft.pos
     };
     return {
-      expr: EBinop(OpNullCoal, block, exprRight),
+      expr: EBinop(OpNullCoal, block, instrumentExpr(exprRight)),
       pos: exprLeft.pos
     };
   }
@@ -1822,6 +1845,13 @@ class Instrumentation
   {
     var typeData:String = haxe.Json.stringify(Instrumentation.coverageContext.types);
     Context.addResource(instrument.coverage.Coverage.RESOURCE_NAME, haxe.io.Bytes.ofString(typeData));
+    for (type in coverageContext.types)
+    {
+      if (!coveredFiles.contains(type.file))
+      {
+        coveredFiles.push(type.file);
+      }
+    }
     // trace(typeData);
     #if (!instrument_quiet)
     Sys.println("");

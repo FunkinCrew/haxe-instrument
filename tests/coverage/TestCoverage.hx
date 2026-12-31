@@ -4,8 +4,11 @@ import haxe.DynamicAccess;
 import haxe.Exception;
 import haxe.Json;
 import haxe.PosInfos;
+import haxe.io.Bytes;
 import haxe.io.Path;
+import sys.FileSystem;
 import sys.io.File;
+import sys.io.Process;
 import utest.Assert;
 import utest.ITest;
 import coverage.testee.ExpectedCoverageData;
@@ -268,6 +271,72 @@ class TestCoverage implements ITest
     var codecovLines:Array<String> = [for (line => hit in hits) '$line:$hit'];
     codecovLines.sort(Reflect.compare);
     Assert.equals('13:1/2 $nestedLines $otherLines'.replace("16:1", "16:1/2"), codecovLines.join(" "));
+  }
+
+  public function testNestedOperands()
+  {
+    var data:ExpectedCoverageData = new ExpectedCoverageData();
+    // ternary
+    data.addMissing(14, Branch);
+    data.addMissing(15, Branch);
+
+    // nullCoalescing
+    data.addMissing(21, Branch);
+
+    // callback, creates a function without calling it
+    data.addMissing(27, Expression);
+    data.addMissing(31, Field("doNothing"));
+    data.save();
+    runTestee("coverage.testcases.NestedOperands");
+  }
+
+  public function testEarlyReturnFromMain()
+  {
+    var reportFile:String = "lcov.earlyReturn.test.info";
+    var params:Array<String> = ["haxe"].concat(earlyReturnParams(reportFile));
+
+    Assert.equals(0, Sys.command("npx", params));
+    Assert.isTrue(FileSystem.exists(reportFile));
+  }
+
+  public function testCompilationServer()
+  {
+    var reportFile:String = "lcov.compilationServer.test.info";
+    var request:Bytes = Bytes.ofString(earlyReturnParams(reportFile).join("\n"));
+    var server:Process = new Process("npx haxe --wait stdio");
+
+    for (build in ["first", "cached"])
+    {
+      server.stdin.writeInt32(request.length);
+      server.stdin.write(request);
+      server.stdin.flush();
+      server.stderr.read(server.stderr.readInt32());
+
+      Assert.stringContains("SF:tests/coverage/testcases/EarlyReturnMain.hx", File.getContent(reportFile), '$build build has no coverage data');
+      FileSystem.deleteFile(reportFile);
+    }
+
+    // the server exits when its input ends
+    server.stdin.close();
+    server.exitCode();
+    server.close();
+  }
+
+  function earlyReturnParams(reportFile:String):Array<String>
+  {
+    return [
+      "-cp",
+      "src",
+      "-cp",
+      "tests",
+      "-D",
+      'coverage-lcov-reporter=$reportFile',
+      "--macro",
+      "instrument.Instrumentation.coverage(['coverage.testcases.EarlyReturnMain'],['tests'],[])",
+      "-main",
+      "coverage.testcases.EarlyReturnMain",
+      "--interp"
+    ];
   }
 
   function runTestee(testeeClass:String, testsFolder:String = "tests", ?pos:PosInfos)

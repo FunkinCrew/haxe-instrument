@@ -85,8 +85,26 @@ class ReturnTypes
     return "value " + addOne(1);
   }
 
+  function throwInOperands(value:Null<Int>, valid:Bool):Int
+  {
+    var checked:Int = valid ? 1 : throw "invalid";
+    return checked + (value ?? throw "missing");
+  }
+
   public function run()
   {
+    check(throwInOperands(1, true), 2);
+    for (valid in [true, false])
+    {
+      try
+      {
+        throwInOperands(null, valid);
+      }
+      catch (e:String)
+      {
+        check(e, valid ? "missing" : "invalid");
+      }
+    }
     returnVoid();
     check(returnInferred().bark(), "woof");
     check(returnSwitch(0).value, 1);
