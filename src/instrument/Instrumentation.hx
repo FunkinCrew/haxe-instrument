@@ -1429,48 +1429,24 @@ class Instrumentation
     branchesInfo.addBranch(branchTrue);
     branchesInfo.addBranch(branchFalse);
 
-    var varExpr:Expr = {
-      expr: EVars([{
-        name: "_instrumentValue",
-        type: null,
-        expr: instrumentExpr(ensureBlockExpr(exprLeft))
-      },]),
+    // both sides have to keep their types, comparing the left side with `null` here would not compile for types that can't be `null`
+    var loggedLeft:Expr = {
+      expr: ECall(relocateExpr(macro instrument.coverage.CoverageContext.logNotNull, exprLeft.pos), [
+        macro $v{branchTrue.id},
+        instrumentExpr(ensureBlockExpr(exprLeft))
+      ]),
       pos: exprLeft.pos
     };
-    var condExpr:Expr = {
-      expr: EBinop(OpNotEq, {
-        expr: EConst(CIdent("_instrumentValue")),
-        pos: exprLeft.pos
-      }, {
-        expr: EConst(CIdent("null")),
-        pos: exprLeft.pos
-      }),
-      pos: exprLeft.pos
-    };
-
-    var trueExpr:Expr = macro
-      {
-        instrument.coverage.CoverageContext.logBranch($v{branchTrue.id});
-        _instrumentValue;
-      }
-    var falseExpr:Expr = {
+    var loggedRight:Expr = {
       expr: EBlock([
         macro instrument.coverage.CoverageContext.logBranch($v{branchFalse.id}),
         logExpression(exprRight),
-        macro cast null
+        instrumentExpr(exprRight)
       ]),
-      pos: exprLeft.pos
-    }
-    var ifExpr:Expr = {
-      expr: EIf(condExpr, trueExpr, falseExpr),
-      pos: exprLeft.pos
-    };
-    var block:Expr = {
-      expr: EBlock([varExpr, ifExpr]),
-      pos: exprLeft.pos
+      pos: exprRight.pos
     };
     return {
-      expr: EBinop(OpNullCoal, block, instrumentExpr(exprRight)),
+      expr: EBinop(OpNullCoal, loggedLeft, loggedRight),
       pos: exprLeft.pos
     };
   }

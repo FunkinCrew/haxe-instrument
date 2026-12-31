@@ -290,6 +290,35 @@ class TestCoverage implements ITest
     runTestee("coverage.testcases.NestedOperands");
   }
 
+  public function testNullCoalescing()
+  {
+    var data:ExpectedCoverageData = new ExpectedCoverageData();
+    // notNullable
+    data.addMissing(18, Branch);
+    data.addMissing(18, Expression);
+    data.save();
+    runTestee("coverage.testcases.NullCoalescing");
+  }
+
+  public function testNullCoalescingOnStaticTarget()
+  {
+    // only static targets reject comparing basic types with null
+    var params:Array<String> = [
+      "haxe",
+      "-cp",
+      "src",
+      "-cp",
+      "tests",
+      "--macro",
+      "instrument.Instrumentation.coverage(['coverage.testcases.NullCoalescing'],['tests'],[])",
+      "--hl",
+      "unused.hl",
+      "--no-output",
+      "coverage.testcases.NullCoalescing"
+    ];
+    Assert.equals(0, Sys.command("npx", params));
+  }
+
   public function testEarlyReturnFromMain()
   {
     var reportFile:String = "lcov.earlyReturn.test.info";

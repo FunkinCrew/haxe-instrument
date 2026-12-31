@@ -123,6 +123,22 @@ class CoverageContext
     logExpression(logId);
   }
 
+  /**
+   * logs a branch if a value is not `null`
+   *
+   * @param logId id of the branch
+   * @param value value to check
+   * @return the unchanged value
+   */
+  public static function logNotNull<T>(logId:Int, value:T):T
+  {
+    if (value != null)
+    {
+      logBranch(logId);
+    }
+    return value;
+  }
+
   public static function logExpression(logId:Int)
   {
     var mutex:Null<Mutex> = lock;

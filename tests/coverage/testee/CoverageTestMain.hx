@@ -10,6 +10,7 @@ import coverage.testcases.IgnoredCoverage;
 import coverage.testcases.MissingFields;
 import coverage.testcases.NestedBranches;
 import coverage.testcases.NestedOperands;
+import coverage.testcases.NullCoalescing;
 import coverage.testcases.NullComparison;
 import coverage.testcases.Returns;
 import coverage.testcases.SwitchBranches;
@@ -27,6 +28,7 @@ class CoverageTestMain
     MissingFields.new,
     NestedBranches.new,
     NestedOperands.new,
+    NullCoalescing.new,
     NullComparison.new,
     Returns.new,
     SwitchBranches.new,
