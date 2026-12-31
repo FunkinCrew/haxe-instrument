@@ -515,6 +515,13 @@ class Instrumentation
     context.isInline = field.access.contains(AInline);
     context.allReturns = false;
     context.missingBranches = [];
+    context.returnType = switch (field.kind)
+    {
+      case FFun(f):
+        f.ret;
+      case _:
+        null;
+    }
   }
 
   static function removeNullSafety(field:Field)
@@ -589,16 +596,9 @@ class Instrumentation
     {
       case FVar(t, e):
       case FFun(f):
-        switch (f.ret)
+        if (f.ret == null || isVoid(f.ret))
         {
-          case null:
-            addNullReturn = false;
-          case TPath(p):
-            if (p.name == "Void")
-            {
-              addNullReturn = false;
-            }
-          default:
+          addNullReturn = false;
         }
       case FProp(get, set, t, e):
     }
@@ -689,6 +689,8 @@ class Instrumentation
         {
           return expr;
         }
+        var outerReturnType:Null<ComplexType> = context.returnType;
+        context.returnType = f.ret;
         switch (kind)
         {
           case null:
@@ -703,6 +705,7 @@ class Instrumentation
             var allReturn:Bool = hasAllReturns(f.expr);
             f.expr = instrumentFunctionExpr(instrumentExpr(ensureBlockExpr(f.expr)), '<anon-arrow-${context.anonFuncCounter++}>', allReturn);
         }
+        context.returnType = outerReturnType;
         {
           expr: EFunction(kind, f),
           pos: expr.pos
@@ -1554,16 +1557,14 @@ class Instrumentation
     }
     switch (expr.expr)
     {
-      case EObjectDecl(fields):
-        if (context.implicitReturn)
-        {
-          return relocateExpr(macro
-            {
-              var result = ${instrumentExpr(expr)};
-              instrument.profiler.Profiler.exitFunction(__profiler__id__);
-              @:implicitReturn return result;
-            }, expr.pos);
-        }
+      case EObjectDecl(_) if (context.implicitReturn):
+        return relocateExpr(macro
+          {
+            var result = ${instrumentExpr(expr)};
+            instrument.profiler.Profiler.exitFunction(__profiler__id__);
+            @:implicitReturn return result;
+          }, expr.pos);
+      case EObjectDecl(_) if (context.returnType == null):
         return relocateExpr(macro
           {
             var result = ${instrumentExpr(expr)};
@@ -1588,12 +1589,39 @@ class Instrumentation
         }, expr.pos);
     }
 
+    var returnType:Null<ComplexType> = context.returnType;
+    if (returnType == null && expr.expr.match(ECall(_, _)))
+    {
+      return relocateExpr(macro instrument.Instrumentation.returnCall(__profiler__id__, ${instrumentExpr(expr)}), expr.pos);
+    }
+    if (isVoid(returnType))
+    {
+      return relocateExpr(macro
+        {
+          ${instrumentExpr(expr)};
+          instrument.profiler.Profiler.exitFunction(__profiler__id__);
+          return;
+        }, expr.pos);
+    }
+
+    // without the type hint, expressions relying on the function's return type for inference fail to compile
     return relocateExpr(macro
       {
-        var result = (${instrumentExpr(expr)});
+        var result:$returnType = (${instrumentExpr(expr)});
         instrument.profiler.Profiler.exitFunction(__profiler__id__);
         return (result);
       }, expr.pos);
+  }
+
+  static function isVoid(type:Null<ComplexType>):Bool
+  {
+    return switch (type)
+    {
+      case TPath({name: "Void"}) | TPath({name: "StdTypes", sub: "Void"}):
+        true;
+      case _:
+        false;
+    }
   }
 
   static function replaceTry(expr:Expr, catches:Array<Catch>):Expr
@@ -1801,6 +1829,36 @@ class Instrumentation
     #end
   }
   #end
+
+  /**
+   * records a function's exit and returns the result of a call, used for functions without a return type hint.
+   * only typing the call can tell whether it returns `Void`, which build macros are too early for
+   *
+   * @param profilerId id of the function's recorded entry
+   * @param call returned call
+   */
+  @:noCompletion
+  macro public static function returnCall(profilerId:ExprOf<Int>, call:Expr):Expr
+  {
+    // has to use the original call: reusing the typed one breaks type inference of generic calls
+    return switch (Context.follow(Context.typeof(call)))
+    {
+      case TAbstract(_.get() => {pack: [], name: "Void"}, _):
+        macro
+        {
+          $call;
+          instrument.profiler.Profiler.exitFunction($profilerId);
+          return;
+        }
+      case _:
+        macro
+        {
+          var result = $call;
+          instrument.profiler.Profiler.exitFunction($profilerId);
+          return result;
+        }
+    }
+  }
 
   macro public static function workspaceFolder():ExprOf<String>
   {

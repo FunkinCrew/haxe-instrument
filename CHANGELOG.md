@@ -7,6 +7,7 @@
 - fixed coverage adding `null` elements to array comprehensions with an `if` without `else`, and breaking compilation of map comprehensions
 - fixed LCOV and Codecov reporters showing lines as covered when only the code around them was executed
 - changed LCOV line totals to match the reported lines
+- fixed profiling breaking compilation of `return` expressions that rely on the function's return type or call a `Void` function, see [#24](https://github.com/AlexHaxe/haxe-instrument/issues/24)
 - fixed exception in profiler when a function exits that was not recorded on entry
 - fixed coverage of files with absolute Windows paths getting assigned to made-up `SomeMacro` types
 - fixed endless loop in `ConsoleCoverageFileSummaryReporter` for files with paths starting with `./` or `../`

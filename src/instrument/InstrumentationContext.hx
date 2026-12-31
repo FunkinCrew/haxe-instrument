@@ -23,4 +23,10 @@ typedef InstrumentationContext =
   var field:Null<Field>;
   @:optional
   var fieldInfo:Null<FieldInfo>;
+
+  /**
+   * return type hint of the innermost function being instrumented, `null` if it has none
+   */
+  @:optional
+  var returnType:Null<ComplexType>;
 }
