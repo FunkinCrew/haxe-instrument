@@ -29,20 +29,59 @@ class TestProfiler implements ITest
       "run>throwAndCatch: count 100, stored 0",
       "throwAndCatch>callee: count 100, stored 0",
       "pending: 0"
-    ], runRepeatedCalls([]));
+    ], runAndGetOutput("RepeatedCalls", []));
   }
 
   public function testCallsAreStoredForCpuProfile()
   {
     var reportFile:String = "tests/.repeated-calls.cpuprofile";
-    var lines:Array<String> = runRepeatedCalls(["-D", 'profiler-cpuprofile-reporter=$reportFile']);
+    var lines:Array<String> = runAndGetOutput("RepeatedCalls", ["-D", 'profiler-cpuprofile-reporter=$reportFile']);
     FileSystem.deleteFile(reportFile);
 
     Assert.contains("run>callee: count 100, stored 100", lines);
     Assert.contains("pending: 0", lines);
   }
 
-  function runRepeatedCalls(extraParams:Array<String>):Array<String>
+  public function testCallTree()
+  {
+    assertCallTree([]);
+  }
+
+  public function testCallTreeWithCoverage()
+  {
+    assertCallTree(["--macro", "\"instrument.Instrumentation.coverage(['profiler.testcases.CallTree'],['tests'],[])\""]);
+  }
+
+  function assertCallTree(extraParams:Array<String>)
+  {
+    Assert.same([
+      "run 1",
+      "-catchFromInner 1",
+      "--passThrough 1",
+      "---throwing 1",
+      "--after 2",
+      "-catchTwice 1",
+      "--passThrough 2",
+      "---throwing 2",
+      "-rethrow 1",
+      "--passThrough 1",
+      "---throwing 1",
+      "--after 1",
+      "-switchWithoutDefault 1",
+      "-switchAllCases 1",
+      "-arrows 1",
+      "--callback 3",
+      "---<anon-arrow-0> 1",
+      "----arrowBody 1",
+      "---<anon-arrow-1> 1",
+      "----arrowBody 1",
+      "----after 1",
+      "---<anon-arrow-2> 1",
+      "-after 1"
+    ], runAndGetOutput("CallTree", extraParams));
+  }
+
+  function runAndGetOutput(testcase:String, extraParams:Array<String>):Array<String>
   {
     var params:Array<String> = [
       "npx",
@@ -54,8 +93,8 @@ class TestProfiler implements ITest
       "-D",
       "instrument-quiet",
       "--macro",
-      "\"instrument.Instrumentation.profiling(['profiler.testcases.RepeatedCalls'],['tests'],[])\""
-    ].concat(extraParams).concat(["-main", "profiler.testee.RepeatedCallsMain", "--interp"]);
+      '"instrument.Instrumentation.profiling([\'profiler.testcases.$testcase\'],[\'tests\'],[])"'
+    ].concat(extraParams).concat(["-main", 'profiler.testee.${testcase}Main', "--interp"]);
 
     var process:Process = new Process(params.join(" "));
     var output:String = process.stdout.readAll().toString();

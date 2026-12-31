@@ -109,9 +109,106 @@ class ReturnTypes
     return checked + (value ?? throw "missing");
   }
 
+  function applyTo<T, R>(value:T, callback:(value:T) -> R):R
+  {
+    return callback(value);
+  }
+
+  function getColor(callback:(value:Int) -> Color):Color
+  {
+    return callback(1);
+  }
+
+  function getPoint(callback:() -> Point):Point
+  {
+    return callback();
+  }
+
+  function getSecret(callback:() -> Secret):Secret
+  {
+    return callback();
+  }
+
+  function mapAll<T>(values:Array<T>, change:(value:T) -> T):Array<T>
+  {
+    return values.map(value -> change(value));
+  }
+
+  function getDefault<T>(value:T, callback:(callback:() -> T) -> T):T
+  {
+    return callback(() -> value);
+  }
+
+  function checkCallbacks()
+  {
+    call(value -> doNothing());
+    call(value ->
+    {
+    });
+    call(value -> if (value > 5) doNothing());
+    call(value -> for (i in 0...value) doNothing());
+    call(value ->
+    {
+      // types of both branches don't match, which is fine as long as nothing uses the value
+      if (value > 5)
+      {
+        doNothing();
+      }
+      else
+      {
+        received++;
+      }
+    });
+    var untypedCallback:Any = value ->
+    {
+      if (received > 100)
+      {
+        returnWithoutTypeHint(1);
+      }
+      else if (received > 200) received = 0;
+    };
+    call(cast untypedCallback);
+    call(value ->
+    {
+      try
+      {
+        doNothing();
+      }
+      catch (e:String)
+      {
+        received++;
+      }
+    });
+
+    check(getColor(value -> Green), Green);
+    check(getColor(value -> value > 0 ? Red : Green), Red);
+    check(getColor(value ->
+    {
+      if (value > 5) return Red;
+      return Green;
+    }), Green);
+    check(getColor(function(value)
+    {
+      return Green;
+    }), Green);
+
+    check(getPoint(() -> {
+      x: 4
+    }).x, 4);
+    check(getSecret(() -> new Secret(7)).value, 7);
+    check(applyTo("a", value -> value + "b"), "ab");
+    check(applyTo([1, 2], values -> values.map(a -> values.map(b -> a * b)).length), 2);
+    check(applyTo(3, a -> applyTo(4, b -> a + b)), 7);
+    check(applyTo(1, a -> b -> a + b)(2), 3);
+    check(mapAll([1], value -> value + 1)[0], 2);
+    check(getDefault("default", callback -> callback()), "default");
+    check(applyTo(null, value -> []).length, 0);
+  }
+
   public function run()
   {
     new ReturnTypes(false);
+    checkCallbacks();
     check(throwInOperands(1, true), 2);
     for (valid in [true, false])
     {
@@ -144,6 +241,22 @@ class ReturnTypes
     {
       throw 'expected $expected but it is $actual';
     }
+  }
+}
+
+enum abstract Color(Int)
+{
+  var Red;
+  var Green;
+}
+
+private class Secret
+{
+  public final value:Int;
+
+  public function new(value:Int)
+  {
+    this.value = value;
   }
 }
 

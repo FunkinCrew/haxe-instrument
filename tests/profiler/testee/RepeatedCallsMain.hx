@@ -17,7 +17,10 @@ class RepeatedCallsMain
     @:privateAccess Profiler.reporter.push(new TreeReporter());
     RepeatedCalls.run();
     Profiler.endProfiler();
-    @:privateAccess Sys.println("pending: " + Lambda.count(Profiler.pendingCalls));
+    for (context in @:privateAccess Profiler.threadContexts)
+    {
+      Sys.println("pending: " + context.openCalls.length);
+    }
   }
 }
 

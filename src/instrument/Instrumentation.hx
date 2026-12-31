@@ -10,6 +10,7 @@ import sys.FileSystem;
 import sys.io.File;
 #end
 #if macro
+import haxe.Exception;
 import haxe.display.Position.Location;
 import haxe.macro.CompilationServer;
 import haxe.macro.Compiler;
@@ -1486,11 +1487,8 @@ class Instrumentation
         }
         result;
       case ESwitch(e, cases, edef):
-        var result:Bool = true;
-        if (edef != null)
-        {
-          result = hasAllReturns(edef);
-        }
+        // without a default branch there might be values that don't match any case
+        var result:Bool = hasAllReturns(edef);
         for (c in cases)
         {
           result = result && hasAllReturns(c.expr);
@@ -1518,9 +1516,12 @@ class Instrumentation
 
   static function replaceReturn(expr:Expr):Expr
   {
+    // only applies to this return, but not to those inside of an arrow function's body
+    var implicitReturn:Bool = context.implicitReturn;
+    context.implicitReturn = false;
     switch (context.level)
     {
-      case None | Coverage if (context.implicitReturn):
+      case None | Coverage if (implicitReturn):
         if (expr == null)
         {
           return relocateExpr(macro
@@ -1557,20 +1558,6 @@ class Instrumentation
     }
     switch (expr.expr)
     {
-      case EObjectDecl(_) if (context.implicitReturn):
-        return relocateExpr(macro
-          {
-            var result = ${instrumentExpr(expr)};
-            instrument.profiler.Profiler.exitFunction(__profiler__id__);
-            @:implicitReturn return result;
-          }, expr.pos);
-      case EObjectDecl(_) if (context.returnType == null):
-        return relocateExpr(macro
-          {
-            var result = ${instrumentExpr(expr)};
-            instrument.profiler.Profiler.exitFunction(__profiler__id__);
-            return cast result;
-          }, expr.pos);
       case EThrow(e):
         return relocateExpr(macro
           {
@@ -1580,19 +1567,15 @@ class Instrumentation
           }, expr.pos);
       case _:
     }
-    if (context.implicitReturn)
-    {
-      return relocateExpr(macro
-        {
-          instrument.profiler.Profiler.exitFunction(__profiler__id__);
-          @:implicitReturn return (${instrumentExpr(expr)});
-        }, expr.pos);
-    }
 
     var returnType:Null<ComplexType> = context.returnType;
-    if (returnType == null && expr.expr.match(ECall(_, _)))
+    if (returnType == null)
     {
-      return relocateExpr(macro instrument.Instrumentation.returnCall(__profiler__id__, ${instrumentExpr(expr)}), expr.pos);
+      var returnExpr:Expr = {
+        expr: EReturn(exitAfterValue(expr)),
+        pos: expr.pos
+      };
+      return implicitReturn ? macro @:pos(expr.pos) @:implicitReturn $returnExpr : returnExpr;
     }
     if (isVoid(returnType))
     {
@@ -1611,6 +1594,54 @@ class Instrumentation
         instrument.profiler.Profiler.exitFunction(__profiler__id__);
         return (result);
       }, expr.pos);
+  }
+
+  /**
+   * instruments a returned value, and records the function's exit after calculating it.
+   * for functions without a return type hint, including arrow functions
+   */
+  static function exitAfterValue(value:Expr):Expr
+  {
+    var valueExprs:Array<Expr> = exprsFromBlock(value);
+    var hasBlockBody:Bool = value.expr.match(EBlock(_)) && valueExprs.length > 0;
+    var maybeVoid:Bool = canBeVoid(hasBlockBody ? valueExprs[valueExprs.length - 1] : value);
+    value = instrumentExpr(value);
+    if (!hasBlockBody)
+    {
+      return macro @:pos(value.pos) instrument.Instrumentation.exitAfter(__profiler__id__, $v{maybeVoid}, $value);
+    }
+
+    // body of an arrow function, only its last expression is a value
+    var exprs:Array<Expr> = exprsFromBlock(value).copy();
+    var last:Expr = exprs[exprs.length - 1];
+    switch (last.expr)
+    {
+      case EReturn(_) | EThrow(_):
+      case EVars(_) | EFor(_, _) | EWhile(_, _, _) | EIf(_, _, null):
+        exprs.push(macro @:pos(last.pos) instrument.profiler.Profiler.exitFunction(__profiler__id__));
+      case _:
+        exprs[exprs.length - 1] = macro @:pos(last.pos) instrument.Instrumentation.exitAfter(__profiler__id__, $v{maybeVoid}, $last);
+    }
+    return {
+      expr: EBlock(exprs),
+      pos: value.pos
+    };
+  }
+
+  /**
+   * @return `false` if an expression has a value for sure, `true` if only its type can tell
+   */
+  static function canBeVoid(expr:Expr):Bool
+  {
+    return switch (expr.expr)
+    {
+      case EConst(_) | EBinop(_, _, _) | EUnop(_, _, _) | EArray(_, _) | EField(_, _, _) | EObjectDecl(_) | EArrayDecl(_) | ENew(_, _) | EFunction(_, _):
+        false;
+      case EParenthesis(e):
+        canBeVoid(e);
+      case _:
+        true;
+    }
   }
 
   static function isVoid(type:Null<ComplexType>):Bool
@@ -1812,6 +1843,27 @@ class Instrumentation
     }
   }
 
+  static function isVoidType(type:Type):Bool
+  {
+    return Context.follow(type).match(TAbstract(_.get() => {pack: [], name: "Void"}, _));
+  }
+
+  /**
+   * @return type hint for a type, or `null` if there is none that works at the current position, e.g. for some private types
+   */
+  static function findTypeHint(type:Type, pos:Position):Null<ComplexType>
+  {
+    try
+    {
+      var typeHint:Null<ComplexType> = Context.toComplexType(type);
+      return (typeHint != null && Context.unify(Context.resolveType(typeHint, pos), type)) ? typeHint : null;
+    }
+    catch (e:Exception)
+    {
+      return null;
+    }
+  }
+
   static function relocateExpr(expr:Expr, pos:Position):Expr
   {
     expr.pos = pos;
@@ -1838,32 +1890,66 @@ class Instrumentation
   #end
 
   /**
-   * records a function's exit and returns the result of a call, used for functions without a return type hint.
-   * only typing the call can tell whether it returns `Void`, which build macros are too early for
+   * evaluates a returned value, and records the function's exit afterwards.
+   * only the typer knows if there is a value at all, and which type it has to have, which build macros are too early for
    *
    * @param profilerId id of the function's recorded entry
-   * @param call returned call
+   * @param maybeVoid `false` if value can't be of type `Void`
+   * @param value returned value
    */
   @:noCompletion
-  macro public static function returnCall(profilerId:ExprOf<Int>, call:Expr):Expr
+  macro public static function exitAfter(profilerId:ExprOf<Int>, maybeVoid:Bool, value:Expr):Expr
   {
-    // has to use the original call: reusing the typed one breaks type inference of generic calls
-    return switch (Context.follow(Context.typeof(call)))
+    var exit:Expr = macro @:pos(value.pos) instrument.profiler.Profiler.exitFunction($profilerId);
+    var expected:Null<Type> = Context.getExpectedType();
+    // there is no expected type when nothing uses the value, e.g. in a callback without a return value
+    var isStatement:Bool = expected == null || isVoidType(expected);
+    var isUnknown:Bool = !isStatement && Context.follow(expected).match(TMono(_));
+    if (isUnknown && maybeVoid)
     {
-      case TAbstract(_.get() => {pack: [], name: "Void"}, _):
-        macro
+      try
+      {
+        // only uses the type: reusing the typed expression breaks type inference of generic calls
+        isStatement = isVoidType(Context.typeof(value));
+      }
+      catch (e:Exception)
+      {
+        // not usable as a value, e.g. an `if` with branches of different types
+        return macro @:pos(value.pos)
         {
-          $call;
-          instrument.profiler.Profiler.exitFunction($profilerId);
-          return;
+          $exit;
+          $value;
         }
-      case _:
-        macro
+      }
+    }
+    if (isStatement)
+    {
+      return macro @:pos(value.pos)
+      {
+        $value;
+        $exit;
+      }
+    }
+
+    var typeHint:Null<ComplexType> = null;
+    if (!isUnknown)
+    {
+      typeHint = findTypeHint(expected, value.pos);
+      if (typeHint == null)
+      {
+        // the value might need its expected type to compile, so it can't be stored without a type hint
+        return macro @:pos(value.pos)
         {
-          var result = $call;
-          instrument.profiler.Profiler.exitFunction($profilerId);
-          return result;
+          $exit;
+          $value;
         }
+      }
+    }
+    return macro @:pos(value.pos)
+    {
+      var result:$typeHint = $value;
+      $exit;
+      result;
     }
   }
 

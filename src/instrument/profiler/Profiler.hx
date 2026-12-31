@@ -20,12 +20,10 @@ class Profiler
 
   // __init__ assigns the fields below before any instrumented code can run, which the null safety checker cannot see.
   // initializing them here instead would run too late for code called from static initializers of other types.
-  @:nullSafety(Off) static var pendingCalls:Map<Int, CallData>;
   @:nullSafety(Off) static var lock:Mutex;
   @:nullSafety(Off) static var reporter:Array<IProfilerReporter>;
   @:nullSafety(Off) static var threads:Array<Thread>;
   @:nullSafety(Off) static var threadContexts:Map<Int, ThreadSummaryContext>;
-  @:nullSafety(Off) static var lastExits:Map<Int, CallData>;
 
   static function getThreadContext():ThreadSummaryContext
   {
@@ -39,7 +37,9 @@ class Profiler
         threadId: threadId,
         itsMe: false,
         flatSummary: new FlatSummary(),
-        hierarchicalSummary: new HierarchicalSummary(threadId)
+        hierarchicalSummary: new HierarchicalSummary(threadId),
+        openCalls: [],
+        lastExit: null
       };
       threadContexts.set(threadId, context);
     }
@@ -101,7 +101,7 @@ class Profiler
 
     commitLastCallData(context);
 
-    pendingCalls.set(newId, data);
+    context.openCalls.push(data);
 
     for (s in [context.flatSummary, context.hierarchicalSummary])
     {
@@ -134,20 +134,23 @@ class Profiler
     }
     context.itsMe = true;
     lock.acquire();
-    var data:Null<CallData> = pendingCalls.get(id);
-    if (data == null)
-    {
-      context.itsMe = false;
-      lock.release();
-      return;
-    }
-    data.endTime = Timer.stamp();
+    var endTime:Float = Timer.stamp();
     commitLastCallData(context);
-    lastExits.set(context.threadId, data);
+    var data:Null<CallData> = closeInnerCalls(context, id, endTime);
+    if (data != null)
+    {
+      data.endTime = endTime;
+      context.lastExit = data;
+    }
     lock.release();
     context.itsMe = false;
   }
 
+  /**
+   * has to be called when a function catches an exception
+   *
+   * @param id id of the function's recorded entry
+   */
   public static function cancelExitFunction(id:Int)
   {
     var context:ThreadSummaryContext = getThreadContext();
@@ -166,23 +169,46 @@ class Profiler
     context.itsMe = true;
     lock.acquire();
 
-    var lastCalldata:Null<CallData> = lastExits.get(context.threadId);
-    if (lastCalldata == null)
+    if (context.lastExit?.id == id)
     {
-      lock.release();
-      context.itsMe = false;
-      return;
+      // thrown by the same function that catches it, so the function continues
+      context.lastExit = null;
     }
-    if (lastCalldata.id == id)
+    else
     {
-      lastExits.remove(context.threadId);
-      context.itsMe = false;
-      lock.release();
-      return;
+      commitLastCallData(context);
+      closeInnerCalls(context, id, Timer.stamp());
     }
-    commitLastCallData(context);
     lock.release();
     context.itsMe = false;
+  }
+
+  /**
+   * closes all calls made by a call, that are still open because an exception ended them
+   *
+   * @param context context of the current thread
+   * @param id id of the call to keep open
+   * @param endTime end time for closed calls
+   * @return call with given id, or `null` if it's not open
+   */
+  static function closeInnerCalls(context:ThreadSummaryContext, id:Int, endTime:Float):Null<CallData>
+  {
+    var openCalls:Array<CallData> = context.openCalls;
+    var index:Int = openCalls.length - 1;
+    while (index >= 0 && openCalls[index].id != id)
+    {
+      index--;
+    }
+    if (index < 0)
+    {
+      return null;
+    }
+    while (openCalls.length > index + 1)
+    {
+      openCalls[openCalls.length - 1].endTime = endTime;
+      closeInnermostCall(context);
+    }
+    return openCalls[index];
   }
 
   public static function endProfiler()
@@ -238,21 +264,25 @@ class Profiler
 
   static function commitLastCallData(context:ThreadSummaryContext)
   {
-    var lastCalldata:Null<CallData> = lastExits.get(context.threadId);
-    if (lastCalldata == null)
+    if (context.lastExit == null)
     {
       return;
     }
-    pendingCalls.remove(lastCalldata.id);
+    context.lastExit = null;
+    closeInnermostCall(context);
+  }
+
+  static function closeInnermostCall(context:ThreadSummaryContext)
+  {
+    var data:CallData = context.openCalls.pop() ?? throw "no open call to close";
     for (s in [context.flatSummary, context.hierarchicalSummary])
     {
-      s.exitFunction(lastCalldata);
+      s.exitFunction(data);
     }
     for (r in reporter)
     {
-      r.exitFunction(lastCalldata);
+      r.exitFunction(data);
     }
-    lastExits.remove(context.threadId);
   }
 
   public static function nextId():Int
@@ -273,8 +303,6 @@ class Profiler
 
     threads = [];
     threadContexts = new Map<Int, ThreadSummaryContext>();
-    pendingCalls = new Map<Int, CallData>();
-    lastExits = new Map<Int, CallData>();
 
     reporter = [];
 
