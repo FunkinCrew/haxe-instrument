@@ -17,7 +17,7 @@ class ProfilerTestMain
     var reporter:OpenCallsReporter = new OpenCallsReporter();
     @:privateAccess Profiler.reporter.push(reporter);
 
-    new ReturnTypes().run();
+    new ReturnTypes(true).run();
     Profiler.endProfiler();
 
     if (reporter.callCount <= 0)

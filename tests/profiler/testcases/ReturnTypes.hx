@@ -5,8 +5,26 @@ package profiler.testcases;
  */
 class ReturnTypes
 {
-  public function new()
+  var received:Int = 0;
+
+  public function new(returnEarly:Bool)
   {
+    call(value -> received = value);
+    var double = function(value:Int)
+    {
+      return value * 2;
+    };
+    check(double(received), 10);
+    if (returnEarly)
+    {
+      return;
+    }
+    return doNothing();
+  }
+
+  function call(callback:(value:Int) -> Void)
+  {
+    callback(5);
   }
 
   function doNothing():Void
@@ -93,6 +111,7 @@ class ReturnTypes
 
   public function run()
   {
+    new ReturnTypes(false);
     check(throwInOperands(1, true), 2);
     for (valid in [true, false])
     {

@@ -525,6 +525,9 @@ class Instrumentation
     context.missingBranches = [];
     context.returnType = switch (field.kind)
     {
+      case FFun(_) if ((field.name == "new") || (field.name == "_new")):
+        // constructors have no type hint, but can't return a value
+        macro :Void;
       case FFun(f):
         f.ret;
       case _:
@@ -1569,14 +1572,6 @@ class Instrumentation
           instrument.profiler.Profiler.exitFunction(__profiler__id__);
           return;
         }, Context.currentPos());
-    }
-    if ((context.fieldName == "new") || (context.fieldName == "_new"))
-    {
-      return relocateExpr(macro
-        {
-          instrument.profiler.Profiler.exitFunction(__profiler__id__);
-          return $expr;
-        }, expr.pos);
     }
     switch (expr.expr)
     {
