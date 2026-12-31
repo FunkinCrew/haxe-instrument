@@ -333,10 +333,7 @@ class Instrumentation
           return null;
         }
         context = makeInstrumentContext(type);
-        if (context.level == None)
-        {
-          return null;
-        }
+        // includes types without instrumentation, because instrumented code gets inlined into them
         switch (type.kind)
         {
           case KAbstractImpl(ref):
@@ -348,6 +345,10 @@ class Instrumentation
         disableNullSafety(type.meta, type.pos);
       default:
         return null;
+    }
+    if (context.level == None)
+    {
+      return null;
     }
 
     #if (!instrument_quiet)

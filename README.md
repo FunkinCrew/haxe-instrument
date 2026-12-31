@@ -7,7 +7,7 @@
 profiling and coverage will instrument your code to include calls to profile and coverage data collector logic.  
 
 for that purpose instrument will disable all inlining of included types except for abstracts.
-additionally it will switch off all null safety metadata on types and fields included for instrumentation.
+additionally it will switch off null safety metadata on all types, even those not included for instrumentation, because instrumented code can get inlined into them. use a build without instrument to check null safety.
 
 for an example use of instrument run `haxe build.hxml` and play with different cli options (see commented out lines in `build.hxml`)
 
