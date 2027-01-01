@@ -1,8 +1,9 @@
 # Coverage and Profiling instrumentation library
 
-[![Haxelib Version](https://img.shields.io/github/tag/AlexHaxe/haxe-instrument.svg?label=haxelib)](http://lib.haxe.org/p/instrument)
-[![Haxe-Instrument](https://github.com/AlexHaxe/haxe-instrument/workflows/Haxe-Instrument/badge.svg)](https://github.com/AlexHaxe/haxe-instrument/actions)
-[![codecov](https://codecov.io/gh/AlexHaxe/haxe-instrument/branch/master/graph/badge.svg)](https://codecov.io/gh/AlexHaxe/haxe-instrument)
+[![Haxe-Instrument](https://github.com/FunkinCrew/haxe-instrument/workflows/Haxe-Instrument/badge.svg)](https://github.com/FunkinCrew/haxe-instrument/actions)
+[![codecov](https://codecov.io/gh/FunkinCrew/haxe-instrument/branch/master/graph/badge.svg)](https://codecov.io/gh/FunkinCrew/haxe-instrument)
+
+this is the Funkin' Crew's fork of [haxe-instrument](https://github.com/AlexHaxe/haxe-instrument) by Alexander Blum. it's not on haxelib, where `instrument` is the original version. install it with `haxelib git instrument https://github.com/FunkinCrew/haxe-instrument`
 
 profiling and coverage will instrument your code to include calls to profile and coverage data collector logic.  
 
