@@ -4,47 +4,26 @@
 
 - raised minimum Haxe version to 4.3.0
 - removed `safety` lib dependency
-- fixed coverage adding `null` elements to array comprehensions with an `if` without `else`, and breaking compilation of map comprehensions
-- fixed LCOV and Codecov reporters showing lines as covered when only the code around them was executed
-- changed LCOV line totals to match the reported lines
-- fixed missing reports when `main` returns early
-- fixed missing coverage data for files cached by a compilation server
-- fixed missing instrumentation of code inside ternary branches and on the right side of `??` when using coverage
-- fixed profiling breaking compilation of `return` expressions that rely on the function's return type or call a `Void` function, see [#24](https://github.com/AlexHaxe/haxe-instrument/issues/24)
-- fixed profiling breaking compilation of arrow functions used as `Void` callbacks inside constructors
-- fixed coverage breaking compilation of `??` when the right side needs a type conversion, or the left side can't be `null` on static targets
-- fixed null safety errors in instrumented abstracts using `@:nullSafety`
-- fixed profiler never releasing finished calls
-- changed profiler to only store the times of every single call when using `-D profiler-cpuprofile-reporter`
-- fixed profiler listing calls below functions that already ended with an exception, or with a `switch` that has no matching case
-- fixed profiler recording the exit of arrow functions before running them
-- fixed exception in profiler when a function exits that was not recorded on entry
-- fixed crashes and lost coverage data when other threads are running during a report or start with the first instrumented call
-- fixed coverage of files with absolute Windows paths getting assigned to made-up `SomeMacro` types
-- fixed endless loop in `ConsoleCoverageFileSummaryReporter` for files with paths starting with `./` or `../`
-- fixed exception in `ConsoleCoverageFileSummaryReporter` for files without a folder
-- fixed instrumentation breaking compilation of code with a variable or field named `instrument`
-- fixed coverage breaking compilation of overloaded comparison operators that don't return a `Bool`
-- fixed profiler counting the time of threads twice, and adding time of running calls again with every report
-- fixed profiler mixing up functions that start on the same line
-- fixed profiler summaries adding up the time of nested calls in recursive functions
-- improved speed of profiled calls, especially in programs that start many threads
-- fixed `macro` functions counting as not covered
-- fixed slow coverage reports for long functions
-- fixed line totals of console, EMMA and JaCoCo reporters counting lines as covered when only the code around them was executed
-- fixed invalid percentages in coverage reports without data or with more than 200000 items
-- fixed invalid times in D3 flame graphs of long sessions
-- fixed invalid JSON in Codecov reports for paths with backslashes
-- fixed LCOV reports listing only one branch per line, and using the same name for functions of different types
-- fixed structure of JaCoCo reports, and lines counting as covered when only the code around them was executed
-- fixed absolute paths for report files
 - changed missing files with lists of includes, folders or excludes to be an error
-- changed report files to be created in the current folder when a program runs on a different machine than it was built on
-- fixed profiling breaking compilation of functions without a return type hint that return an untyped `cast` and the result of a `Void` function
-- fixed missing reports when `main` ends with an uncaught exception
-- fixed missing reports on HashLink and the interpreter when code without instrumentation calls `Sys.exit`
-- fixed reports missing everything that runs in timers and events after the end of `main`, on HTML5 you still have to end coverage or profiling yourself
-- fixed comparisons with `null` calling overloaded `==` and `!=` operators of abstracts
+- changed report files to be created in the current folder if the folder a program was built in does not exist
+- added reports after an early `return` from `main`, uncaught exceptions, and timers and events running after `main`. browsers still need a manual call
+- added reports when code without instrumentation calls `Sys.exit` on HashLink and the interpreter
+- improved speed of profiled calls and of coverage reports for long functions
+- fixed profiling breaking compilation of `return` expressions that rely on the return type or call a `Void` function, and of arrow functions used as `Void` callbacks, see [#24](https://github.com/AlexHaxe/haxe-instrument/issues/24)
+- fixed coverage breaking compilation of map comprehensions, some uses of `??`, and comparison operators that don't return a `Bool`
+- fixed compile errors in code using the name `instrument`, and null safety errors in abstracts
+- fixed coverage adding `null` elements to array comprehensions, and calling overloaded operators for comparisons with `null`
+- fixed coverage ignoring code in ternary branches and on the right side of `??`, and counting `macro` functions as not covered
+- fixed missing coverage data for files cached by a compilation server, and for files with absolute Windows paths
+- fixed crashes and lost coverage data in programs with multiple threads
+- fixed call tree of profiler after exceptions, after a `switch` without a matching case, and for arrow functions
+- fixed profiler counting times of threads, recursive functions and running calls repeatedly, and mixing up functions on the same line
+- fixed profiler memory use growing with every call, times of single calls are only stored when using `-D profiler-cpuprofile-reporter`
+- fixed all coverage reporters counting lines as covered when only the code around them was executed
+- fixed missing branches and duplicate function names in LCOV reports, structure of JaCoCo reports, and escaping of paths in Codecov reports
+- fixed invalid percentages without data or in large projects, and invalid times in D3 flame graphs of long sessions
+- fixed `ConsoleCoverageFileSummaryReporter` failing for files with relative paths or without a folder
+- fixed absolute paths for report files
 
 ## version 1.4.0 (2025-01-22)
 
