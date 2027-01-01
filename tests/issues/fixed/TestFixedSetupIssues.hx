@@ -26,4 +26,28 @@ class TestFixedSetupIssues extends SetupTestCase
     Assert.notEquals(0, result.exitCode);
     Assert.stringContains("no-such-list.txt", result.output);
   }
+
+  public function testReportWithoutBuildFolder()
+  {
+    var folder:String = ProgramRunner.OUTPUT_FOLDER;
+    var buildFolder:String = '$folder/build-machine';
+    var reportFile:String = '$folder/moved.info';
+    if (FileSystem.exists(reportFile))
+    {
+      FileSystem.deleteFile(reportFile);
+    }
+    FileSystem.createDirectory(buildFolder);
+    var build:ProgramResult = ProgramRunner.execute([
+      "npx", "haxe", "--cwd", buildFolder, "-cp", "../../../src", "-cp", "../../../tests", "-D", "instrument-quiet", "--macro",
+      "instrument.Instrumentation.coverage(['issues.testcases.SlowCall'],[],[])", "-D", 'coverage-lcov-reporter=$reportFile', "-main",
+      "issues.testcases.SlowCall", "-neko", "../moved.n"
+    ]);
+    Assert.equals(0, build.exitCode, build.output);
+    FileSystem.deleteDirectory(buildFolder);
+
+    var result:ProgramResult = ProgramRunner.execute(["npx", "neko", '$folder/moved.n']);
+    Assert.equals(0, result.exitCode, result.output);
+    Assert.isTrue(FileSystem.exists(reportFile));
+    Assert.isFalse(FileSystem.exists(buildFolder));
+  }
 }

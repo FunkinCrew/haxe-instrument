@@ -39,6 +39,7 @@
 - fixed structure of JaCoCo reports, and lines counting as covered when only the code around them was executed
 - fixed absolute paths for report files
 - changed missing files with lists of includes, folders or excludes to be an error
+- changed report files to be created in the current folder when a program runs on a different machine than it was built on
 - fixed comparisons with `null` calling overloaded `==` and `!=` operators of abstracts
 
 ## version 1.4.0 (2025-01-22)
