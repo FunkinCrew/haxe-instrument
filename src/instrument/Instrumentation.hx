@@ -364,6 +364,7 @@ class Instrumentation
         {
           case KAbstractImpl(ref):
             context.isAbstract = true;
+            context.isEnumAbstract = ref.get().meta.has(":enum");
             // the class implementing an abstract doesn't have the abstract's metadata
             disableNullSafety(ref.get().meta, type.pos);
           default:
@@ -374,13 +375,20 @@ class Instrumentation
     }
     if (context.level == None)
     {
-      if (!needsExitCallReplacement())
+      var usesInstrumentedCode:Bool = !isRuntimeType('${context.pack}.${context.className}', Path.normalize(context.typeInfo.file));
+      if (!usesInstrumentedCode && !needsExitCallReplacement())
       {
         return null;
       }
       var fields:Array<Field> = Context.getBuildFields();
-      var changedFields:Array<Field> = fields.filter(replaceExitCalls);
-      return changedFields.length > 0 ? fields : null;
+      var hasChanges:Bool = false;
+      for (field in fields)
+      {
+        var hasExitCalls:Bool = replaceExitCalls(field);
+        var hasConstant:Bool = usesInstrumentedCode && keepInlineConstant(field);
+        hasChanges = hasChanges || hasExitCalls || hasConstant;
+      }
+      return hasChanges ? fields : null;
     }
 
     #if (!instrument_quiet)
@@ -392,6 +400,7 @@ class Instrumentation
     var typeLevel:InstrumentationType = context.level;
     for (field in fields)
     {
+      keepInlineConstant(field);
       if (field.access.contains(AMacro))
       {
         // only runs inside of the compiler
@@ -409,6 +418,44 @@ class Instrumentation
       instrumentField(field);
     }
     return fields;
+  }
+
+  /**
+   * inline variables have to stay constant, even if their values come from instrumented inline functions, operators or constructors
+   *
+   * @return `true` if the field was changed
+   */
+  static function keepInlineConstant(field:Field):Bool
+  {
+    var isInline:Bool = field.access.contains(AInline) || (context.isEnumAbstract && !field.access.contains(AStatic));
+    return switch (field.kind)
+    {
+      case FVar(type, expr) if (isInline && expr != null && !isLiteral(expr, type)):
+        field.kind = FVar(type, macro @:pos(expr.pos) InstrumentRuntime.InstrumentControl.inlineConstant($expr));
+        true;
+      case _:
+        false;
+    }
+  }
+
+  /**
+   * @param type type hint. abstracts can convert literals with a function
+   */
+  static function isLiteral(expr:Expr, type:Null<ComplexType>):Bool
+  {
+    return switch (expr.expr)
+    {
+      case EConst(CIdent(name)) if (!["true", "false", "null"].contains(name)):
+        false;
+      case EConst(_):
+        type == null || type.match(TPath({name: "Int" | "Float" | "String" | "Bool", pack: []}));
+      case EUnop(_, _, e) | EParenthesis(e):
+        isLiteral(e, type);
+      case EBinop(_, e1, e2):
+        isLiteral(e1, type) && isLiteral(e2, type);
+      case _:
+        false;
+    }
   }
 
   static function disableNullSafety(meta:MetaAccess, pos:Position)
@@ -467,6 +514,7 @@ class Instrumentation
       isInline: false,
       implicitReturn: false,
       isAbstract: false,
+      isEnumAbstract: false,
       allReturns: false,
       level: typeLevel,
       missingBranches: []
@@ -488,7 +536,10 @@ class Instrumentation
         var isMain:Bool = (funcName == "main") && field.access.contains(AStatic);
         if (!field.access.contains(AExtern) && canRemoveInline(fun.expr))
         {
-          field.access.remove(AInline);
+          if (field.access.remove(AInline))
+          {
+            field.meta = (field.meta ?? []).concat([{name: InlineConstant.WAS_INLINE_META, pos: field.pos}]);
+          }
           context.isInline = false;
         }
         initFieldContext(field);
@@ -2242,6 +2293,30 @@ class Instrumentation
       var result:$typeHint = $value;
       $exit;
       result;
+    }
+  }
+
+  /**
+   * @param value value of an inline variable
+   */
+  @:noCompletion
+  macro public static function inlineConstant(value:Expr):Expr
+  {
+    var typeHint:Null<ComplexType> = null;
+    var expected:Null<Type> = Context.getExpectedType();
+    if (expected != null && !Context.follow(expected).match(TMono(_)))
+    {
+      typeHint = findTypeHint(expected, value.pos);
+    }
+    try
+    {
+      var constant:Null<TypedExpr> = InlineConstant.evaluate(Context.typeExpr(typeHint == null ? value : macro @:pos(value.pos) ($value : $typeHint)));
+      return constant == null ? value : Context.storeTypedExpr(constant);
+    }
+    catch (e:Exception)
+    {
+      // the compiler reports the same error for the value
+      return value;
     }
   }
 

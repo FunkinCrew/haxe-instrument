@@ -14,6 +14,7 @@ typedef InstrumentationContext =
   var isInline:Bool;
   var implicitReturn:Bool;
   var isAbstract:Bool;
+  var isEnumAbstract:Bool;
   var allReturns:Bool;
   var missingBranches:Array<Expr>;
   var level:InstrumentationType;

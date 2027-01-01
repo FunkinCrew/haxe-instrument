@@ -67,4 +67,12 @@ class TestFixedCompileIssues extends CompileTestCase
     Assert.equals(0, build.exitCode, build.output);
     return ProgramRunner.execute(command.concat([fileName]));
   }
+
+  /**
+   * values of inline variables have to be constant
+   */
+  public function testInlineVariablesUsingInlineFunctions()
+  {
+    assertSameBehavior("InlineConstants", ["coverage", "profiling"]);
+  }
 }

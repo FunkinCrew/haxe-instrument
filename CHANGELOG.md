@@ -15,6 +15,7 @@
 - fixed coverage breaking compilation of map comprehensions, some uses of `??`, and comparison operators that don't return a `Bool`
 - fixed method calls on `Dynamic` objects losing their object on JS and Neko, if an argument contains a condition or comparison
 - fixed variables of nested blocks replacing variables with the same name outside of them
+- fixed compile errors for inline variables that use instrumented inline functions, constructors or operators
 - fixed compilation with Haxe nightly builds
 - fixed compile time of nested arrow functions doubling with every level when profiling
 - fixed missing times of running functions in profiler summary and CSV report, e.g. after `Sys.exit`
