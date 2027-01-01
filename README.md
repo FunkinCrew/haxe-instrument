@@ -26,7 +26,7 @@ requires Haxe 4.3.0 or higher
 
 instead of passing an array each parameter will also take a filename pointing to a file containing package, type, field or folder names, allowing you to shorten the macro call. files should contain one entry per line with a `\n` as line break. there is no difference in behaviour between passing an array or using files for configuration.
 
-you get a warning for include packages and folders that don't match any compiled class.
+without any include packages everything except for Haxe's standard library and instrument itself gets instrumented. you get a warning for include packages and folders that don't match any compiled class.
 
 make sure you include your source folder(s), otherwise you will only see coverage stats of types touched during run.
 
@@ -207,7 +207,7 @@ includes line coverage for each file.
 
 instead of passing an array each parameter will also take a filename pointing to a file containing package, type, field or folder names, allowing you to shorten the macro call. files should contain one entry per line with a `\n` as line break. there is no difference in behaviour between passing an array or using files for configuration.
 
-you get a warning for include packages and folders that don't match any compiled class.
+without any include packages everything except for Haxe's standard library and instrument itself gets instrumented. you get a warning for include packages and folders that don't match any compiled class.
 
 profiling was written with multithreading in mind, but's currently untested
 

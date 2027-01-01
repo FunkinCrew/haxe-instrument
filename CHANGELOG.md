@@ -9,6 +9,7 @@
 - added reports after an early `return` from `main`, uncaught exceptions, and timers and events running after `main`. browsers still need a manual call
 - added reports when code without instrumentation calls `Sys.exit` on HashLink and the interpreter
 - added warnings for includes and folders that don't match any compiled class, and support for folders with `./` or `\`
+- changed instrumentation without includes to skip the standard library and instrument itself, which caused a stack overflow
 - improved speed of profiled calls and of coverage reports for long functions
 - fixed profiling breaking compilation of `return` expressions that rely on the return type or call a `Void` function, and of arrow functions used as `Void` callbacks, see [#24](https://github.com/AlexHaxe/haxe-instrument/issues/24)
 - fixed coverage breaking compilation of map comprehensions, some uses of `??`, and comparison operators that don't return a `Bool`

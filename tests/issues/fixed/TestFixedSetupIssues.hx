@@ -74,4 +74,19 @@ class TestFixedSetupIssues extends SetupTestCase
   {
     return ProgramRunner.run("SlowCall", ["--macro", 'instrument.Instrumentation.coverage($filters)', "-D", "coverage-console-summary-reporter"]);
   }
+
+  public function testNoFilters()
+  {
+    var expected:ProgramResult = ProgramRunner.run("ComparisonOperators", []);
+    for (params in ["", "[],[],[]"])
+    {
+      for (mode in ["coverage", "profiling"])
+      {
+        var result:ProgramResult = ProgramRunner.run("ComparisonOperators", ["--macro", 'instrument.Instrumentation.$mode($params)']);
+        Assert.equals(expected.output, result.output, '$mode($params)');
+      }
+    }
+    var summary:ProgramResult = runWithFilters("[],[],[]");
+    Assert.isTrue(summary.lines.exists(line -> ~/^types +1\/1 /.match(line)), summary.output);
+  }
 }

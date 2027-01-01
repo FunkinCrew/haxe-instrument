@@ -50,6 +50,7 @@ class Instrumentation
   static var coverageContext:instrument.coverage.CoverageContext;
   static var context:InstrumentationContext;
   static var level:InstrumentationType = None;
+  static var standardFolders:Array<String> = [];
 
   /**
    * all files with coverage instrumentation compiled by the current compilation server
@@ -186,6 +187,7 @@ class Instrumentation
     Compiler.addGlobalMetadata("haxe.EntryPoint", "@:build(instrument.Instrumentation.eventLoopField('run'))", true, true, false);
     Compiler.addGlobalMetadata("sys.thread.Thread", "@:build(instrument.Instrumentation.eventLoopField('processEvents'))", true, true, false);
     coverageContext = new CoverageContext();
+    standardFolders = Compiler.getConfiguration().stdPath.map(normalizeFolder);
     Context.onGenerate(warnUnusedFilters);
     #if (!instrument_quiet)
     Sys.print("Instrumenting ");
@@ -232,7 +234,16 @@ class Instrumentation
 
   static function isIncluded(typeName:String, fileName:String, packs:Array<String>, folders:Array<String>):Bool
   {
-    return (packs.length <= 0 || packs.exists(pack -> typeName.startsWith(pack))) && (folders.length <= 0 || folders.exists(isInFolder.bind(fileName)));
+    var isInPacks:Bool = packs.length <= 0 ? !isRuntimeType(typeName, fileName) : packs.exists(pack -> typeName.startsWith(pack));
+    return isInPacks && (folders.length <= 0 || folders.exists(isInFolder.bind(fileName)));
+  }
+
+  /**
+   * @return `true` for types of this library and the standard library. recording data uses them, so instrumenting all of them causes endless recursion
+   */
+  static function isRuntimeType(typeName:String, fileName:String):Bool
+  {
+    return typeName.startsWith("instrument.") || standardFolders.exists(isInFolder.bind(fileName));
   }
 
   static function isInFolder(fileName:String, folder:String):Bool
