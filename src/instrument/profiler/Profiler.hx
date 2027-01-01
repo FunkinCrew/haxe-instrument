@@ -22,51 +22,36 @@ class Profiler
   // initializing them here instead would run too late for code called from static initializers of other types.
   @:nullSafety(Off) static var lock:Mutex;
   @:nullSafety(Off) static var reporter:Array<IProfilerReporter>;
-  @:nullSafety(Off) static var threads:Array<Thread>;
-  @:nullSafety(Off) static var threadContexts:Map<Int, ThreadSummaryContext>;
+  @:nullSafety(Off) static var currentContext:Tls<ThreadSummaryContext>;
+
+  /**
+   * contexts of all threads, also of finished ones, because reports list every thread
+   */
+  @:nullSafety(Off) static var threadContexts:Array<ThreadSummaryContext>;
 
   static function getThreadContext():ThreadSummaryContext
   {
-    lock.acquire();
-
-    var threadId:Int = determineThreadId();
-    var context:Null<ThreadSummaryContext> = threadContexts.get(threadId);
-    if (context == null)
+    var context:Null<ThreadSummaryContext> = currentContext.value;
+    if (context != null)
     {
-      context = {
-        threadId: threadId,
-        itsMe: false,
-        flatSummary: new FlatSummary(),
-        hierarchicalSummary: new HierarchicalSummary(threadId),
-        openCalls: [],
-        lastExit: null
-      };
-      threadContexts.set(threadId, context);
+      return context;
     }
 
+    lock.acquire();
+    var threadId:Int = threadContexts.length;
+    context = {
+      threadId: threadId,
+      itsMe: false,
+      flatSummary: new FlatSummary(),
+      hierarchicalSummary: new HierarchicalSummary(threadId),
+      openCalls: [],
+      lastExit: null
+    };
+    threadContexts.push(context);
     lock.release();
 
+    currentContext.value = context;
     return context;
-  }
-
-  static function determineThreadId():Int
-  {
-    #if eval
-    return eval.vm.NativeThread.self().id();
-    #else
-    var currentThread:Thread = Thread.current();
-    var index:Int = 0;
-    for (index in 0...threads.length)
-    {
-      var thread:Thread = threads[index];
-      if (thread == currentThread)
-      {
-        return index;
-      }
-    }
-    threads.push(currentThread);
-    return threads.length - 1;
-    #end
   }
 
   public static function enterFunction(location:String, className:String, functionName:String, argNames:Null<Array<String>>):Int
@@ -231,7 +216,7 @@ class Profiler
   #if instrument_profiler
   static function reportAll()
   {
-    for (_ => ctx in threadContexts)
+    for (ctx in threadContexts)
     {
       commitLastCallData(ctx);
       for (s in [ctx.flatSummary, ctx.hierarchicalSummary])
@@ -243,7 +228,7 @@ class Profiler
     var summary:Array<CallSummaryData> = [];
     var root:HierarchicalData = new HierarchicalData(null, null);
     var duration:Float = 0;
-    for (_ => ctx in threadContexts)
+    for (ctx in threadContexts)
     {
       root.addChildNode(ctx.hierarchicalSummary.root);
       duration += ctx.hierarchicalSummary.root.duration;
@@ -299,8 +284,8 @@ class Profiler
     lock = new Mutex();
     lock.acquire();
 
-    threads = [];
-    threadContexts = new Map<Int, ThreadSummaryContext>();
+    currentContext = new Tls<ThreadSummaryContext>();
+    threadContexts = [];
 
     reporter = [];
 

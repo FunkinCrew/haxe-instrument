@@ -2,9 +2,11 @@ package instrument.profiler.summary;
 
 import haxe.Timer;
 
+/**
+ * call tree of a single thread, `Profiler` prevents simultaneous access
+ */
 class HierarchicalSummary implements ISummary
 {
-  var lock:Mutex;
   var stack:Array<HierarchicalData>;
   var startTime:Float;
 
@@ -12,7 +14,6 @@ class HierarchicalSummary implements ISummary
 
   public function new(threadId:Int)
   {
-    lock = new Mutex();
     root = new HierarchicalData({
       id: Profiler.nextId(),
       threadId: threadId,
@@ -45,19 +46,15 @@ class HierarchicalSummary implements ISummary
 
   public function enterFunction(data:CallData)
   {
-    lock.acquire();
     var parent:HierarchicalData = stack[stack.length - 1];
     var child:HierarchicalData = parent.addChild(data);
     stack.push(child);
     child.increaseInvocations(data);
-    lock.release();
   }
 
   public function exitFunction(data:CallData)
   {
-    lock.acquire();
     var current:HierarchicalData = stack.pop() ?? throw "exitFunction called without a matching enterFunction";
     current.addDuration(data);
-    lock.release();
   }
 }

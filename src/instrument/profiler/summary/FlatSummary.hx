@@ -1,9 +1,14 @@
 package instrument.profiler.summary;
 
+/**
+ * calls of a single thread, `Profiler` prevents simultaneous access
+ */
 class FlatSummary implements ISummary
 {
-  var lock:Mutex;
-  var functions:Map<String, FunctionCalls>;
+  /**
+   * functions by location, there can be more than one on a line
+   */
+  var functions:Map<String, Array<FunctionCalls>>;
 
   /**
    * functions of all running calls, innermost call is last
@@ -11,15 +16,14 @@ class FlatSummary implements ISummary
   var stack:Array<FunctionCalls>;
 
   /**
-   * finished calls by location and name, because there can be more than one function on a line.
+   * finished calls by location and name.
    * duration of recursive functions only includes their outermost calls, which already contain the time of all others
    */
   public var summary(default, null):Map<String, CallSummaryData>;
 
   public function new()
   {
-    lock = new Mutex();
-    functions = new Map<String, FunctionCalls>();
+    functions = new Map<String, Array<FunctionCalls>>();
     stack = [];
     summary = new Map<String, CallSummaryData>();
   }
@@ -34,37 +38,47 @@ class FlatSummary implements ISummary
 
   public function enterFunction(data:CallData)
   {
-    var key:String = '${data.location} ${data.className}.${data.functionName}';
-    lock.acquire();
-    var calls:Null<FunctionCalls> = functions.get(key);
-    if (calls == null)
-    {
-      calls = {
-        key: key,
-        running: 0,
-        summary: {
-          threadId: data.threadId,
-          location: data.location,
-          className: data.className,
-          functionName: data.functionName,
-          count: 0,
-          duration: 0
-        }
-      };
-      functions.set(key, calls);
-    }
+    var calls:FunctionCalls = findFunction(data);
     calls.running++;
     stack.push(calls);
-    lock.release();
+  }
+
+  function findFunction(data:CallData):FunctionCalls
+  {
+    var sameLocation:Null<Array<FunctionCalls>> = functions.get(data.location);
+    if (sameLocation == null)
+    {
+      sameLocation = [];
+      functions.set(data.location, sameLocation);
+    }
+    for (calls in sameLocation)
+    {
+      if (calls.summary.functionName == data.functionName && calls.summary.className == data.className)
+      {
+        return calls;
+      }
+    }
+    var calls:FunctionCalls = {
+      running: 0,
+      summary: {
+        threadId: data.threadId,
+        location: data.location,
+        className: data.className,
+        functionName: data.functionName,
+        count: 0,
+        duration: 0
+      }
+    };
+    sameLocation.push(calls);
+    return calls;
   }
 
   public function exitFunction(data:CallData)
   {
-    lock.acquire();
     var calls:FunctionCalls = stack.pop() ?? throw "exitFunction called without a matching enterFunction";
     if (calls.summary.count <= 0)
     {
-      summary.set(calls.key, calls.summary);
+      summary.set('${data.location} ${data.className}.${data.functionName}', calls.summary);
     }
     calls.summary.count++;
     calls.running--;
@@ -72,13 +86,11 @@ class FlatSummary implements ISummary
     {
       calls.summary.duration += data.endTime - data.startTime;
     }
-    lock.release();
   }
 }
 
 private typedef FunctionCalls =
 {
-  var key:String;
   var running:Int;
   var summary:CallSummaryData;
 }

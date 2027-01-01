@@ -28,6 +28,7 @@
 - fixed profiler counting the time of threads twice, and adding time of running calls again with every report
 - fixed profiler mixing up functions that start on the same line
 - fixed profiler summaries adding up the time of nested calls in recursive functions
+- improved speed of profiled calls, especially in programs that start many threads
 - fixed comparisons with `null` calling overloaded `==` and `!=` operators of abstracts
 
 ## version 1.4.0 (2025-01-22)
