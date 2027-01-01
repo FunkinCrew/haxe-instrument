@@ -2090,6 +2090,37 @@ class Instrumentation
     return fields;
   }
 
+  /**
+   * function with a returned value that currently gets typed only to find out if it has one
+   */
+  static var probedFunction:Null<String> = null;
+
+  static function getCurrentFunction():String
+  {
+    return '${Context.getLocalClass()}.${Context.getLocalMethod()}';
+  }
+
+  /**
+   * @return `true` if an expression does not have a value
+   */
+  static function hasVoidType(expr:Expr):Bool
+  {
+    var outerFunction:Null<String> = probedFunction;
+    probedFunction = getCurrentFunction();
+    try
+    {
+      // only uses the type: reusing the typed expression breaks type inference of generic calls
+      var result:Bool = isVoidType(Context.typeof(expr));
+      probedFunction = outerFunction;
+      return result;
+    }
+    catch (e:Exception)
+    {
+      probedFunction = outerFunction;
+      throw e;
+    }
+  }
+
   static function isVoidType(type:Type):Bool
   {
     return Context.follow(type).match(TAbstract(_.get() => {pack: [], name: "Void"}, _));
@@ -2147,6 +2178,11 @@ class Instrumentation
   @:noCompletion
   macro public static function exitAfter(profilerId:ExprOf<Int>, maybeVoid:Bool, value:Expr):Expr
   {
+    if (probedFunction != null && probedFunction == getCurrentFunction())
+    {
+      // part of a value that will be typed again. looking for its type here would repeat that for every level of nested functions
+      return value;
+    }
     var exit:Expr = macro @:pos(value.pos) InstrumentRuntime.InstrumentProfiler.exitFunction($profilerId);
     var expected:Null<Type> = Context.getExpectedType();
     // there is no expected type when nothing uses the value, e.g. in a callback without a return value
@@ -2166,8 +2202,7 @@ class Instrumentation
     {
       try
       {
-        // only uses the type: reusing the typed expression breaks type inference of generic calls
-        isStatement = isVoidType(Context.typeof(value));
+        isStatement = hasVoidType(value);
       }
       catch (e:Exception)
       {

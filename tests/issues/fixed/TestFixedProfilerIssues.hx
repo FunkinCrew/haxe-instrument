@@ -131,4 +131,16 @@ class TestFixedProfilerIssues extends ProfilerTestCase
     summary.exitFunction(outer);
     Assert.floatEquals(outer.endTime - outer.startTime, calls[0].duration, 0.001);
   }
+
+  /**
+   * looking for the types of returned values must not double the work with every level
+   */
+  public function testCompileTimeOfNestedCallbacks()
+  {
+    var levels:Int = 10;
+    var result:ProgramResult = ProgramRunner.run("NestedCallbacks", ProgramRunner.instrument("profiling", "NestedCallbacks"));
+    Assert.equals(0, result.exitCode, result.output);
+    var count:Int = result.lines.filter(line -> line == "typed").length;
+    Assert.isTrue(count >= 1 && count <= levels * levels, 'typed $count times');
+  }
 }
