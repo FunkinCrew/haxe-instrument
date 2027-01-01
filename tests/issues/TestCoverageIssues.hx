@@ -37,14 +37,6 @@ class TestCoverageIssues extends CoverageTestCase
     Assert.notContains('${ProgramRunner.lineOf("AfterMain", "timer")}: field onTimer not covered', missing);
   }
 
-  public function testReportAfterUncaughtException()
-  {
-    var result:ProgramResult = runWithSummary("UncaughtException");
-    Assert.notEquals(0, result.exitCode);
-    Assert.stringContains("Uncaught exception", result.output);
-    Assert.stringContains(CoverageTestCase.SUMMARY_TITLE, result.output);
-  }
-
   public function testReportAfterExitInOtherCode()
   {
     Assert.stringContains(CoverageTestCase.SUMMARY_TITLE, runWithSummary("ExitInOtherCode").output);

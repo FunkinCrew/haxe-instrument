@@ -3,6 +3,7 @@ package instrument;
 #if (haxe_ver < 4.3)
 #error "instrument requires Haxe 4.3.0 or higher"
 #end
+import haxe.CallStack;
 import haxe.extern.EitherType;
 import haxe.io.Path;
 #if (sys || nodejs)
@@ -666,14 +667,38 @@ class Instrumentation
           }),
           pos: expr.pos
         };
-        exprs = [macro ($body)()];
+        exprs = [reportAfter(macro @:pos(expr.pos) ($body)())];
       }
-      exprs.push(macro InstrumentRuntime.InstrumentControl.endInstrumentation(cast $v{instrument.Instrumentation.level}));
+      else
+      {
+        exprs.push(macro InstrumentRuntime.InstrumentControl.endInstrumentation(cast $v{instrument.Instrumentation.level}));
+      }
     }
     return {
       expr: EBlock(exprs),
       pos: expr.pos
     };
+  }
+
+  /**
+   * @return runs an expression and creates reports afterwards, even if it ends with an exception
+   */
+  static function reportAfter(expr:Expr):Expr
+  {
+    var report:Expr = macro @:pos(expr.pos) InstrumentRuntime.InstrumentControl.endInstrumentation(cast $v{instrument.Instrumentation.level});
+    return macro @:pos(expr.pos)
+    {
+      try
+      {
+        $expr;
+      }
+      catch (e:Dynamic)
+      {
+        $report;
+        InstrumentRuntime.InstrumentControl.rethrow(e);
+      }
+      $report;
+    }
   }
 
   static function instrumentExpr(expr:Expr):Expr
@@ -2009,6 +2034,29 @@ class Instrumentation
         instrument.profiler.Profiler.endProfiler();
         instrument.coverage.Coverage.endCoverage();
     }
+  }
+
+  /**
+   * throws a caught exception again, with its original call stack where a target supports it
+   */
+  @:noCompletion
+  public static function rethrow(exception:Dynamic)
+  {
+    #if neko
+    neko.Lib.rethrow(exception);
+    #elseif hl
+    hl.Api.rethrow(exception);
+    #elseif cpp
+    cpp.Lib.rethrow(exception);
+    #elseif cs
+    cs.Lib.rethrow(exception);
+    #elseif eval
+    // throwing again replaces the original call stack
+    Sys.stderr().writeString("Exception thrown at:" + CallStack.toString(CallStack.exceptionStack(true)) + "\n");
+    throw exception;
+    #else
+    throw exception;
+    #end
   }
 
   #if (sys || nodejs)
