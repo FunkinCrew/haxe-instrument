@@ -4,6 +4,9 @@ class FlatSummary implements ISummary
 {
   var lock:Mutex;
 
+  /**
+   * calls by location and name, because there can be more than one function on a line
+   */
   public var summary(default, null):Map<String, CallSummaryData>;
 
   public function new()
@@ -26,8 +29,9 @@ class FlatSummary implements ISummary
 
   public function exitFunction(data:CallData)
   {
+    var key:String = '${data.location} ${data.className}.${data.functionName}';
     lock.acquire();
-    var callSummary:Null<CallSummaryData> = summary.get(data.location);
+    var callSummary:Null<CallSummaryData> = summary.get(key);
     if (callSummary == null)
     {
       callSummary = {
@@ -38,7 +42,7 @@ class FlatSummary implements ISummary
         count: 0,
         duration: 0
       };
-      summary.set(data.location, callSummary);
+      summary.set(key, callSummary);
     }
     callSummary.count++;
     callSummary.duration += data.endTime - data.startTime;

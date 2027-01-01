@@ -158,7 +158,8 @@ class HierarchicalData
     }
     for (child in childNodes)
     {
-      if (child.location == data.location)
+      // there can be more than one function on a line
+      if (child.location == data.location && child.functionName == data.functionName && child.className == data.className)
       {
         return child;
       }

@@ -1,12 +1,15 @@
 package issues.fixed;
 
 import instrument.profiler.summary.CallData;
+import instrument.profiler.summary.FlatSummary;
 import instrument.profiler.summary.HierarchicalData;
 import instrument.profiler.summary.HierarchicalSummary;
 import issues.ProfilerTestCase;
 import issues.ProgramRunner.ProgramResult;
 import issues.ProgramRunner;
 import utest.Assert;
+
+using Lambda;
 
 class TestFixedProfilerIssues extends ProfilerTestCase
 {
@@ -49,5 +52,27 @@ class TestFixedProfilerIssues extends ProfilerTestCase
     var childNodes:Array<HierarchicalData> = summary.root.childs ?? [];
     Assert.equals(1, childNodes.length);
     Assert.floatEquals(call.endTime - call.startTime, childNodes[0].duration, 0.001);
+  }
+
+  public function testFunctionsOnSameLineInSummary()
+  {
+    var summary:FlatSummary = new FlatSummary();
+    for (call in [makeCall(1, "first", 0, 1), makeCall(2, "second", 1, 2)])
+    {
+      summary.enterFunction(call);
+      summary.exitFunction(call);
+    }
+    Assert.equals(2, summary.summary.count());
+  }
+
+  public function testFunctionsOnSameLineInCallTree()
+  {
+    var summary:HierarchicalSummary = new HierarchicalSummary(0);
+    for (call in [makeCall(1, "first", 0, 1), makeCall(2, "second", 1, 2)])
+    {
+      summary.enterFunction(call);
+      summary.exitFunction(call);
+    }
+    Assert.same(["first", "second"], [for (child in summary.root.childs ?? []) child.functionName]);
   }
 }

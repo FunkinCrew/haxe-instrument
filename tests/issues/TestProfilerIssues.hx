@@ -28,28 +28,6 @@ class TestProfilerIssues extends ProfilerTestCase
     Assert.floatEquals(10, calls[0].duration);
   }
 
-  public function testFunctionsOnSameLineInSummary()
-  {
-    var summary:FlatSummary = new FlatSummary();
-    for (call in [makeCall(1, "first", 0, 1), makeCall(2, "second", 1, 2)])
-    {
-      summary.enterFunction(call);
-      summary.exitFunction(call);
-    }
-    Assert.equals(2, summary.summary.count());
-  }
-
-  public function testFunctionsOnSameLineInCallTree()
-  {
-    var summary:HierarchicalSummary = new HierarchicalSummary(0);
-    for (call in [makeCall(1, "first", 0, 1), makeCall(2, "second", 1, 2)])
-    {
-      summary.enterFunction(call);
-      summary.exitFunction(call);
-    }
-    Assert.same(["first", "second"], [for (child in summary.root.childs ?? []) child.functionName]);
-  }
-
   /**
    * the type parameter of the returned value is not known yet when the callback gets compiled
    */
