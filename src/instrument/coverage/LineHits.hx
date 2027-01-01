@@ -1,7 +1,7 @@
 package instrument.coverage;
 
 /**
- * calculates how often each line of a file was executed.
+ * calculates how often each line of a file or function was executed.
  *
  * a line's count comes from the code starting on that line. lines where nothing starts, e.g. closing braces,
  * use the count of the innermost code around them, so a block that never ran is not hidden by covered code enclosing it.
@@ -17,29 +17,35 @@ class LineHits
   final enclosing:Map<Int, EnclosingCode>;
 
   /**
-   * @param types all types of a file with calculated coverage statistics
-   * @param fileName only includes fields located in this file
+   * @param fields functions of a single file with calculated coverage statistics
    */
-  public function new(types:Array<TypeInfo>, fileName:String)
+  public function new(fields:Array<FieldInfo>)
   {
     lines = [];
     startingCounts = new Map<Int, Int>();
     enclosing = new Map<Int, EnclosingCode>();
-    for (type in types)
+    for (field in fields)
     {
-      for (field in type.fields)
-      {
-        if (field.location.locationFileName() == fileName)
-        {
-          addField(field);
-        }
-      }
+      addField(field);
     }
     for (line in enclosing.keys())
     {
       lines.push(line);
     }
     lines.sort((a, b) -> a - b);
+  }
+
+  /**
+   * @param types all types of a file with calculated coverage statistics
+   * @param fileName only includes fields located in this file
+   */
+  public static function ofFile(types:Array<TypeInfo>, fileName:String):LineHits
+  {
+    return new LineHits([
+      for (type in types)
+        for (field in type.fields)
+          if (field.location.locationFileName() == fileName) field
+    ]);
   }
 
   /**

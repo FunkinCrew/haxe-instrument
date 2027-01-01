@@ -47,7 +47,7 @@ class CodecovCoverageReporter extends FileBaseReporter implements ICoverageRepor
   function makeLineCoverage(file:FileInfo):Map<Int, String>
   {
     var fileName = file.file;
-    var hits:LineHits = new LineHits(file.types, fileName);
+    var hits:LineHits = LineHits.ofFile(file.types, fileName);
     var coverage:Map<Int, String> = [for (line in hits.lines) line => '${hits.get(line)}'];
 
     for (type in file.types)

@@ -2,6 +2,8 @@ package instrument.coverage;
 
 import instrument.coverage.TypeInfo.FieldInfoStruct;
 
+using Lambda;
+
 class FieldInfo
 {
   public var id:Int;
@@ -75,27 +77,9 @@ class FieldInfo
 
   function calcLineCoverage()
   {
-    var lineCov:LineCoverage = new LineCoverage();
-    if (!isCovered())
-    {
-      lineCov.addlines(startLine, endLine, false);
-    }
-    else
-    {
-      for (branch in branches)
-      {
-        for (b in branch.branches)
-        {
-          lineCov.addlines(b.startLine, b.endLine, b.isCovered());
-        }
-      }
-      for (expression in expressions)
-      {
-        lineCov.addlines(expression.startLine, expression.endLine, expression.isCovered());
-      }
-    }
-    lineCount = lineCov.lineCount();
-    linesCovered = lineCov.coveredCount();
+    var hits:LineHits = new LineHits([this]);
+    lineCount = hits.lines.length;
+    linesCovered = hits.lines.count(line -> (hits.get(line) ?? 0) > 0);
   }
 
   public function isCovered():Bool

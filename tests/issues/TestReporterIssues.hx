@@ -26,20 +26,6 @@ using Lambda;
  */
 class TestReporterIssues extends ReporterTestCase
 {
-  public function testLineTotalsMatchLcov()
-  {
-    var testcase:String = "UnexecutedLines";
-    var lcov:String = getLcov(testcase);
-    var covered:Int = lcovRecords(lcov, "DA").filter(record -> !record.endsWith(",0")).length;
-    var total:Int = lcovRecords(lcov, "DA").length;
-    Assert.isTrue(covered < total);
-
-    var result:ProgramResult = ProgramRunner.run(testcase, ProgramRunner.instrument("coverage", testcase).concat(["-D", "coverage-console-summary-reporter"]));
-    var totals:EReg = ~/lines +(\S+)/;
-    Assert.isTrue(totals.match(result.output));
-    Assert.equals('$covered/$total', totals.matched(1));
-  }
-
   public function testLcovFunctionNamesAreUnique()
   {
     var names:Array<String> = [for (record in lcovRecords(getLcov("LcovRecords"), "FN")) record.substr(record.indexOf(",") + 1)];

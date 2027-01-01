@@ -3,6 +3,8 @@ package issues.fixed;
 import haxe.Timer;
 import instrument.coverage.ExpressionInfo;
 import instrument.coverage.FieldInfo;
+import issues.ProgramRunner.ProgramResult;
+import issues.ProgramRunner;
 import issues.ReporterTestCase;
 import utest.Assert;
 
@@ -38,5 +40,19 @@ class TestFixedReporterIssues extends ReporterTestCase
       field.expressions.push(new ExpressionInfo(line, 'Main.hx:$line', line, line));
     }
     return field;
+  }
+
+  public function testLineTotalsMatchLcov()
+  {
+    var testcase:String = "UnexecutedLines";
+    var lcov:String = getLcov(testcase);
+    var covered:Int = lcovRecords(lcov, "DA").filter(record -> !record.endsWith(",0")).length;
+    var total:Int = lcovRecords(lcov, "DA").length;
+    Assert.isTrue(covered < total);
+
+    var result:ProgramResult = ProgramRunner.run(testcase, ProgramRunner.instrument("coverage", testcase).concat(["-D", "coverage-console-summary-reporter"]));
+    var totals:EReg = ~/lines +(\S+)/;
+    Assert.isTrue(totals.match(result.output));
+    Assert.equals('$covered/$total', totals.matched(1));
   }
 }

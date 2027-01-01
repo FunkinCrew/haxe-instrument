@@ -31,6 +31,7 @@
 - improved speed of profiled calls, especially in programs that start many threads
 - fixed `macro` functions counting as not covered
 - fixed slow coverage reports for long functions
+- fixed line totals of console, EMMA and JaCoCo reporters counting lines as covered when only the code around them was executed
 - fixed comparisons with `null` calling overloaded `==` and `!=` operators of abstracts
 
 ## version 1.4.0 (2025-01-22)

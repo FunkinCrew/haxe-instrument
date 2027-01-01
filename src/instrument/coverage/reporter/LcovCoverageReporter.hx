@@ -89,7 +89,7 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
     text.add(makeLine("BRH", '$countH'));
     text.add("\n");
 
-    var hits:LineHits = new LineHits(types, file);
+    var hits:LineHits = LineHits.ofFile(types, file);
     countH = 0;
     for (line in hits.lines)
     {
