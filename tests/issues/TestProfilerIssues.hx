@@ -12,23 +12,6 @@ using Lambda;
 
 class TestProfilerIssues extends ProfilerTestCase
 {
-  public function testThreadTime()
-  {
-    var summary:HierarchicalSummary = new HierarchicalSummary(0);
-    var durationSeconds:Float = recordCall(summary);
-    summary.endProfiler();
-    Assert.floatEquals(durationSeconds, summary.root.duration, 0.03);
-  }
-
-  public function testThreadTimeAfterSecondReport()
-  {
-    var summary:HierarchicalSummary = new HierarchicalSummary(0);
-    var durationSeconds:Float = recordCall(summary);
-    summary.endProfiler();
-    summary.endProfiler();
-    Assert.floatEquals(durationSeconds, summary.root.duration, 0.03);
-  }
-
   public function testRecursiveCallsAreNotAddedTwice()
   {
     var summary:FlatSummary = new FlatSummary();

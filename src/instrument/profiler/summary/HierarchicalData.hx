@@ -21,6 +21,11 @@ class HierarchicalData
   public var firstStartTime(get, null):Float;
   public var lastEndTime(get, null):Float;
 
+  /**
+   * part of duration that belongs to a call that was still running when the last report was made
+   */
+  var openDuration:Float;
+
   public function new(data:Null<CallData>, parent:Null<HierarchicalData>)
   {
     calls = [];
@@ -47,6 +52,7 @@ class HierarchicalData
     lastEndTime = data.endTime;
     count = 0;
     duration = 0;
+    openDuration = 0;
   }
 
   public function overrideClassName(name:String)
@@ -66,13 +72,15 @@ class HierarchicalData
     {
       firstStartTime = data.startTime;
     }
+    lastStartTime = data.startTime;
     lastEndTime = data.endTime;
     count++;
   }
 
   public function addDuration(data:CallData)
   {
-    duration += data.endTime - data.startTime;
+    duration += data.endTime - data.startTime - openDuration;
+    openDuration = 0;
     endLastCall(data.endTime);
   }
 
@@ -90,9 +98,14 @@ class HierarchicalData
     lastStartTime = startTime;
   }
 
+  /**
+   * includes the time of a running call for a report, the call itself can continue afterwards
+   */
   public function setEndTime(endTime:Float)
   {
-    duration += endTime - lastStartTime;
+    var runningDuration:Float = endTime - lastStartTime;
+    duration += runningDuration - openDuration;
+    openDuration = runningDuration;
     endLastCall(endTime);
   }
 

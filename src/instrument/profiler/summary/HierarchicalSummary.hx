@@ -36,7 +36,7 @@ class HierarchicalSummary implements ISummary
   public function endProfiler()
   {
     var endTime:Float = Timer.stamp();
-    root.setEndTime(endTime);
+    // also contains root
     for (call in stack)
     {
       call.setEndTime(endTime);
