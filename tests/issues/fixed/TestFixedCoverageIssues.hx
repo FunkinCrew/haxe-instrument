@@ -61,4 +61,10 @@ class TestFixedCoverageIssues extends CoverageTestCase
   {
     Assert.same(['${ProgramRunner.lineOf("MacroArguments", "never false")}: branch not covered'], ProgramRunner.getMissingCoverage("MacroArguments"));
   }
+
+  public function testOnlyProgramEntryPointReports()
+  {
+    var result:ProgramResult = runWithSummary("OtherMainFunction");
+    Assert.equals(1, result.lines.filter(line -> line == CoverageTestCase.SUMMARY_TITLE).length);
+  }
 }

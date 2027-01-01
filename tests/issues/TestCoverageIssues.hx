@@ -29,10 +29,4 @@ class TestCoverageIssues extends CoverageTestCase
     Assert.contains('${ProgramRunner.lineOf("ExitArguments", "unused")}: field unused not covered', missing);
     Assert.notContains('${ProgramRunner.lineOf("ExitArguments", "exit code")}: field exitCode not covered', missing);
   }
-
-  public function testOnlyProgramEntryPointReports()
-  {
-    var result:ProgramResult = runWithSummary("OtherMainFunction");
-    Assert.equals(1, result.lines.filter(line -> line == CoverageTestCase.SUMMARY_TITLE).length);
-  }
 }

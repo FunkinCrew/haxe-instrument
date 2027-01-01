@@ -541,7 +541,7 @@ class Instrumentation
     switch (field.kind)
     {
       case FFun(fun) if (fun.expr != null):
-        var isMain:Bool = (funcName == "main") && field.access.contains(AStatic);
+        var isMain:Bool = (funcName == "main") && field.access.contains(AStatic) && fun.args.length <= 0;
         if (!field.access.contains(AExtern) && canRemoveInline(fun.expr))
         {
           if (field.access.remove(AInline))
@@ -758,7 +758,10 @@ class Instrumentation
           pos: expr.pos
         };
         var report:Expr = macro @:pos(expr.pos) InstrumentRuntime.InstrumentControl.endMain(cast $v{instrument.Instrumentation.level});
-        exprs = [reportAfter(macro @:pos(expr.pos) ($body)(), report)];
+        exprs = [
+          macro @:pos(expr.pos) InstrumentRuntime.InstrumentControl.startMain(),
+          reportAfter(macro @:pos(expr.pos) ($body)(), report)
+        ];
       }
       else
       {
@@ -2489,11 +2492,27 @@ class Instrumentation
   }
 
   /**
-   * creates reports at the end of `main`
+   * number of running `main` functions, because the one of the program can call those of other types
+   */
+  static var runningMains:Int = 0;
+
+  @:noCompletion
+  public static function startMain()
+  {
+    runningMains++;
+  }
+
+  /**
+   * creates reports at the end of the outermost `main`
    */
   @:noCompletion
   public static function endMain(instrumentLevel:InstrumentationType)
   {
+    runningMains--;
+    if (runningMains > 0)
+    {
+      return;
+    }
     endInstrumentation(instrumentLevel);
     #if nodejs
     js.Syntax.code("process.on('exit', {0})", () -> updateReports(instrumentLevel));
