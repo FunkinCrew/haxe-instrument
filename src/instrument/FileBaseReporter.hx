@@ -1,7 +1,5 @@
 package instrument;
 
-#if (sys || nodejs)
-#end
 class FileBaseReporter
 {
   var fileName:String;

@@ -7,8 +7,6 @@ import instrument.profiler.summary.CallData;
 import instrument.profiler.summary.CallSummaryData;
 import instrument.profiler.summary.HierarchicalData;
 
-#if (sys || nodejs)
-#end
 class D3FlameHierarchyReporter extends FileBaseReporter implements IProfilerReporter
 {
   public function new(?fileName:Null<String>)

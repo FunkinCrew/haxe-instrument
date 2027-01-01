@@ -24,7 +24,6 @@ class HierarchicalSummary implements ISummary
       startTime: 0,
       endTime: 0
     }, null);
-    // root.overrideClassName('thread-$threadId');
     stack = [root];
     startTime = Timer.stamp();
     root.setLastStartTime(startTime);

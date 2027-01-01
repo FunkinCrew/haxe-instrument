@@ -4,16 +4,14 @@
 
 -lib utest
 
-# --macro instrument.Instrumentation.init(["demo"], ["haxe"])
 -D profiler-console-detail-reporter
 -D profiler-console-missing-reporter
 -D profiler-console-summary-reporter
 -D profiler-console-hierarchy-reporter
 -D profiler-csv-reporter
 -D profiler-d3-reporter
--D profiler_cpuprofile_reporter
+-D profiler-cpuprofile-reporter
 
--D coverage-console-reporter
 -D coverage-console-file-summary-reporter
 -D coverage-console-package-summary-reporter
 -D coverage-console-summary-reporter
@@ -26,8 +24,8 @@
 -D debug-instrumentation
 -D debug-log-expression
 
---run demo.MyTestApp
-demo.MyTestApp
 instrument.profiler.Profiler
 instrument.coverage.CoverageContext
 instrument.Instrumentation
+
+--run demo.MyTestApp

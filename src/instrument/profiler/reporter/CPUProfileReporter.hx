@@ -8,9 +8,6 @@ import instrument.profiler.summary.CallData;
 import instrument.profiler.summary.CallSummaryData;
 import instrument.profiler.summary.HierarchicalData;
 
-#if (sys || nodejs)
-#end
-// TODO fixme
 class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
 {
   var scriptIds:Map<String, Int>;
@@ -63,95 +60,11 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
     }
   }
 
-  // function buildCPUProfileOne(tree:HierarchyCallData):Null<CPUProfileOne> {
-  // 	if (tree == null) {
-  // 		return null;
-  // 	}
-  // 	var name:String = tree.className;
-  // 	if ((tree.parent != null) && (tree.functionName != null) && (tree.functionName.length > 0)) {
-  // 		name += "." + tree.functionName;
-  // 	}
-  // 	var samples:Array<Int> = [tree.id];
-  // 	var timeDeltas:Array<Float> = [tree.lastStartTime * 1000];
-  // 	var profile:CPUProfileOne = {
-  // 		head: makeHeadOne(Sys.programPath(), 0),
-  // 		uid: 1,
-  // 		title: "Haxe instrument root",
-  // 		typeId: "Haxe instrument root",
-  // 		startTime: tree.lastStartTime * 1000,
-  // 		endTime: (tree.lastEndTime + 112),
-  // 		samples: samples,
-  // 		timeDeltas: timeDeltas
-  // 	};
-  // 	collectChildNodesOne(tree, profile.head, null, samples, timeDeltas);
-  // 	return profile;
-  // }
-  // function makeHeadOne(name:String, id:Int):CPUProfileHeadOne {
-  // 	return {
-  // 		functionName: name,
-  // 		url: "",
-  // 		lineNumber: 0,
-  // 		bailoutReason: "",
-  // 		id: id,
-  // 		scriptId: id,
-  // 		hitCount: 0,
-  // 		children: []
-  // 	}
-  // }
-  // function makeNodeOne(name:String, lineNumber:Int, url:String, id:Int, scriptId:Int, hitCount:Int, stackFrame:String):CPUProfileNodeOne {
-  // 	if (name == "") {
-  // 		name = url;
-  // 	}
-  // 	return {
-  // 		functionName: name,
-  // 		url: url,
-  // 		lineNumber: 0,
-  // 		bailoutReason: "",
-  // 		id: id,
-  // 		scriptId: 0,
-  // 		hitCount: hitCount,
-  // 		children: [],
-  // 		_stackFrame: stackFrame
-  // 	}
-  // }
-  // function collectChildNodesOne(tree:HierarchyCallData, head:CPUProfileHeadOne, parent:Null<CPUProfileNodeOne>, samples:Array<Int>,
-  // 		timeDeltas:Array<Float>) {
-  // 	if (tree == null) {
-  // 		return;
-  // 	}
-  // 	var index:Int = tree.location.lastIndexOf(":");
-  // 	var url:String = tree.location;
-  // 	var lineNum:Int = -1;
-  // 	if (index > 0) {
-  // 		url = tree.location.substr(0, index);
-  // 		lineNum = Std.parseInt(tree.location.substr(index + 1));
-  // 	}
-  // 	var cpuNode:CPUProfileNodeOne = makeNodeOne(tree.functionName, lineNum, url, tree.id, head.scriptId, tree.count, tree.functionName);
-  // 	if (tree.childs != null) {
-  // 		for (child in tree.childs) {
-  // 			collectChildNodesOne(child, head, cpuNode, samples, timeDeltas);
-  // 		}
-  // 	}
-  // 	if (parent == null) {
-  // 		head.children.push(cpuNode);
-  // 	} else {
-  // 		parent.children.push(cpuNode);
-  // 		// samples.push(tree.id);
-  // 		// timeDeltas.push(tree.duration * 1000);
-  // 	}
-  // }
-
   function buildCPUProfileTwo(tree:HierarchicalData):Null<CPUProfileTwo>
   {
     if (tree == null)
     {
       return null;
-    }
-
-    var name:String = tree.className;
-    if ((tree.parent != null) && (tree.functionName != null) && (tree.functionName.length > 0))
-    {
-      name += "." + tree.functionName;
     }
 
     var samples:Array<Int> = [];
@@ -234,9 +147,6 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
       children: []
     }
 
-    // if (tree.parent != null) {
-    // 	cpuNode.parent = tree.parent.id;
-    // }
     var childNodes:Null<Array<HierarchicalData>> = tree.childs;
     if (childNodes != null)
     {
@@ -257,8 +167,6 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
         sampleTime: call.endTime
       });
     }
-    // samples.push(tree.id);
-    // timeDeltas.push(Math.floor((tree.lastStartTime) * 1000) - startTime);
 
     if (childNodes != null)
     {
@@ -286,11 +194,6 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
 
   public function exitFunction(data:CallData)
   {
-  }
-
-  function outputProfileOne(root:CPUProfileOne)
-  {
-    output(Json.stringify(root, "    "));
   }
 
   function outputProfileTwo(root:CPUProfileTwo)

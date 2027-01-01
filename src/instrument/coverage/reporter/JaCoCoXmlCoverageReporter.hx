@@ -231,7 +231,6 @@ enum abstract JaCoCoCoverageType(String) to String
   var INSTRUCTION = "INSTRUCTION";
   var BRANCH = "BRANCH";
   var LINE = "LINE";
-  var COMPLEXITY = "COMPLEXITY";
   var METHOD = "METHOD";
   var CLASS = "CLASS";
 }

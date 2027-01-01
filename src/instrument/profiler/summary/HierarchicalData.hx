@@ -60,11 +60,6 @@ class HierarchicalData
     openDuration = 0;
   }
 
-  public function overrideClassName(name:String)
-  {
-    className = name;
-  }
-
   public function increaseInvocations(data:CallData)
   {
     #if profiler_cpuprofile_reporter
@@ -190,21 +185,6 @@ class HierarchicalData
       return;
     }
     childNodes.push(node);
-  }
-
-  public function getTotalHitCount():Int
-  {
-    var hits:Int = count;
-    var childNodes:Null<Array<HierarchicalData>> = childs;
-    if (childNodes == null)
-    {
-      return hits;
-    }
-    for (child in childNodes)
-    {
-      hits += child.getTotalHitCount();
-    }
-    return hits;
   }
 }
 

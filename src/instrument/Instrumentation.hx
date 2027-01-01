@@ -2314,7 +2314,6 @@ class Instrumentation
         coveredFiles.push(type.file);
       }
     }
-    // trace(typeData);
     #if (!instrument_quiet)
     Sys.println("");
     Sys.println("");
