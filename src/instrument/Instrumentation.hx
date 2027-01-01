@@ -28,7 +28,21 @@ import instrument.coverage.TypeInfo;
 
 using Lambda;
 using haxe.macro.ExprTools;
+using haxe.macro.TypedExprTools;
 using instrument.InstrumentationType;
+#end
+
+#if macro
+private typedef OriginalCall =
+{
+  var call:Expr;
+
+  /**
+   * range of coverage ids that belong to the instrumented arguments
+   */
+  var firstId:Int;
+  var lastId:Int;
+}
 #end
 
 typedef IncludeExcludeFolders = Null<EitherType<String, Array<String>>>;
@@ -51,6 +65,11 @@ class Instrumentation
   static var context:InstrumentationContext;
   static var level:InstrumentationType = None;
   static var standardFolders:Array<String> = [];
+
+  /**
+   * calls that might turn out to be macro calls, before their instrumentation
+   */
+  static var originalCalls:Array<OriginalCall> = [];
 
   /**
    * all files with coverage instrumentation compiled by the current compilation server
@@ -874,6 +893,11 @@ class Instrumentation
 
       case ECall(e, params):
         var losesObject:Bool = canLoseObject(e, params);
+        var originalCall:Null<OriginalCall> = null;
+        if (canBeMacroCall(e, params))
+        {
+          originalCall = {call: copyExpr(expr), firstId: coverageContext.nextId(), lastId: -1};
+        }
         var instumentedExpr:Expr = expr.map(instrumentExpr);
         if (losesObject)
         {
@@ -895,6 +919,12 @@ class Instrumentation
               }
             }
           case _:
+        }
+        if (originalCall != null)
+        {
+          originalCall.lastId = coverageContext.nextId();
+          originalCalls.push(originalCall);
+          instumentedExpr = macro @:pos(expr.pos) InstrumentRuntime.InstrumentControl.keepMacroCall($v{originalCalls.length - 1}, $instumentedExpr);
         }
         instumentedExpr;
 
@@ -1071,6 +1101,78 @@ class Instrumentation
       case _:
         false;
     }
+  }
+
+  /**
+   * macros can depend on the exact expressions they get, so their arguments have to stay as they are.
+   * only the typer knows which calls are macro calls
+   */
+  static function canBeMacroCall(callee:Expr, params:Array<Expr>):Bool
+  {
+    var name:String = switch (callee.expr)
+    {
+      case EConst(CIdent(name)):
+        name;
+      case EField({expr: EConst(CIdent("super"))}, _, _):
+        return false;
+      case EField(object, name, _) if (isFieldPath(object)):
+        name;
+      case _:
+        return false;
+    }
+    if (name == "super" || name == "trace" || ~/^_*[A-Z]/.match(name))
+    {
+      // not a function, or constructor of an enum
+      return false;
+    }
+    return params.exists(getsChanged);
+  }
+
+  /**
+   * @return `true` if instrumentation changes an expression
+   */
+  static function getsChanged(expr:Expr):Bool
+  {
+    return switch (expr.expr)
+    {
+      case EFunction(_, _) | EUntyped(_) | EMeta({name: ":inline"}, _):
+        true;
+      case _:
+        var result:Bool = getsStatements(expr);
+        expr.iter(e -> result = result || getsChanged(e));
+        result;
+    }
+  }
+
+  /**
+   * @return copy that doesn't change when the original gets instrumented
+   */
+  static function copyExpr(expr:Expr):Expr
+  {
+    return {
+      expr: switch (expr.expr)
+      {
+        case EVars(vars):
+          EVars([
+            for (v in vars)
+            {
+              var copy:Var = Reflect.copy(v);
+              copy.expr = v.expr == null ? null : copyExpr(v.expr);
+              copy;
+            }
+          ]);
+        case EFunction(kind, f):
+          EFunction(kind, {
+            args: f.args,
+            ret: f.ret,
+            params: f.params,
+            expr: f.expr == null ? null : copyExpr(f.expr)
+          });
+        case _:
+          expr.map(copyExpr).expr;
+      },
+      pos: expr.pos
+    };
   }
 
   /**
@@ -2199,8 +2301,37 @@ class Instrumentation
     return expr.map((e) -> relocateExpr(e, pos));
   }
 
+  static function callsMacro(expr:TypedExpr):Bool
+  {
+    return switch (expr.expr)
+    {
+      case TField(_, FStatic(_, _.get() => field)):
+        field.kind.match(FMethod(MethMacro));
+      case _:
+        var result:Bool = false;
+        expr.iter(e -> result = result || callsMacro(e));
+        result;
+    }
+  }
+
+  static function isMacroFunction(callee:Expr):Bool
+  {
+    try
+    {
+      var typed:TypedExpr = Context.typeExpr(callee);
+      // static extensions become a closure that calls the function
+      return typed.expr.match(TCall({expr: TFunction(_)}, _)) && callsMacro(typed);
+    }
+    catch (e:Exception)
+    {
+      // other errors, e.g. for enum constructors that need an expected type, don't say anything about the call
+      return e.message.contains("Macro functions must be called immediately");
+    }
+  }
+
   static function onGenerate(types:Array<Type>)
   {
+    coverageContext.applyIgnoredIds();
     var typeData:String = haxe.Json.stringify(Instrumentation.coverageContext.types);
     Context.addResource(instrument.coverage.Coverage.RESOURCE_NAME, haxe.io.Bytes.ofString(typeData));
     for (type in coverageContext.types)
@@ -2293,6 +2424,24 @@ class Instrumentation
       var result:$typeHint = $value;
       $exit;
       result;
+    }
+  }
+
+  /**
+   * @param index index of the call before its instrumentation
+   * @param call instrumented call
+   */
+  @:noCompletion
+  macro public static function keepMacroCall(index:Int, call:Expr):Expr
+  {
+    var originalCall:OriginalCall = originalCalls[index];
+    return switch (originalCall.call.expr)
+    {
+      case ECall(callee, _) if (isMacroFunction(callee)):
+        coverageContext.ignoreIds(originalCall.firstId, originalCall.lastId);
+        originalCall.call;
+      case _:
+        call;
     }
   }
 

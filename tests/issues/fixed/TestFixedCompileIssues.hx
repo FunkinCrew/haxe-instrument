@@ -75,4 +75,9 @@ class TestFixedCompileIssues extends CompileTestCase
   {
     assertSameBehavior("InlineConstants", ["coverage", "profiling"]);
   }
+
+  public function testMacrosGetOriginalArguments()
+  {
+    assertSameBehavior("MacroArguments", ["coverage", "profiling"]);
+  }
 }

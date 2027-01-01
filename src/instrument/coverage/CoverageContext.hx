@@ -63,6 +63,34 @@ class CoverageContext
   }
 
   #if macro
+  var ignoredIds:Map<Int, Bool> = new Map<Int, Bool>();
+
+  /**
+   * removes expressions and branches from the coverage data, because their instrumentation isn't part of the program
+   *
+   * @param firstId first id to remove
+   * @param lastId last id to remove
+   */
+  public function ignoreIds(firstId:Int, lastId:Int)
+  {
+    for (ignoredId in firstId...lastId + 1)
+    {
+      ignoredIds.set(ignoredId, true);
+    }
+  }
+
+  public function applyIgnoredIds()
+  {
+    for (type in types)
+    {
+      for (field in type.fields)
+      {
+        field.expressions = field.expressions.filter(expression -> !ignoredIds.exists(expression.id));
+        field.branches = field.branches.filter(branches -> !ignoredIds.exists(branches.id));
+      }
+    }
+  }
+
   public function findFileInfo(fileName:String):FileInfo
   {
     for (file in files)

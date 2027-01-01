@@ -332,6 +332,8 @@ you can exclude types / fields from instrumentation by adding metadata:
 - `@ignoreCoverage` or `@:ignoreCoverage` will ignore a type / field  from coverage instrumentation
 - `@ignoreProfiler` or `@:ignoreProfiler` will ignore a type / field  from profiler instrumentation
 
+arguments of macro calls are not instrumented, because macros can depend on the exact code they get. they are not part of coverage reports either.
+
 ## quiet instrumentation
 
 you can use `-D instrument-quiet` to suppress instrumentation output during compilation

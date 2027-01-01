@@ -53,4 +53,12 @@ class TestFixedCoverageIssues extends CoverageTestCase
     var missing:Array<String> = ProgramRunner.findMissingCoverage(ProgramRunner.execute(["node", fileName]), testcase);
     Assert.same(['${ProgramRunner.lineOf(testcase, "unused")}: field unused not covered'], missing);
   }
+
+  /**
+   * macros decide what happens with their arguments, so they can't be covered
+   */
+  public function testArgumentsOfMacrosAreNotPartOfReport()
+  {
+    Assert.same(['${ProgramRunner.lineOf("MacroArguments", "never false")}: branch not covered'], ProgramRunner.getMissingCoverage("MacroArguments"));
+  }
 }
