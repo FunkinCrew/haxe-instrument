@@ -4,17 +4,12 @@ import issues.ProgramRunner.ProgramResult;
 import sys.FileSystem;
 import sys.io.File;
 import utest.Assert;
-import utest.ITest;
 
 /**
  * parameters of the instrumentation macros and the paths of report files
  */
-class TestSetupIssues implements ITest
+class TestSetupIssues extends SetupTestCase
 {
-  public function new()
-  {
-  }
-
   public function testExcludeFieldOfTypeWithoutPackage()
   {
     var result:ProgramResult = ProgramRunner.compile([
@@ -37,18 +32,6 @@ class TestSetupIssues implements ITest
     var result:ProgramResult = ProgramRunner.run("SlowCall", ["--macro", "instrument.Instrumentation.coverage('no-such-list.txt',['tests'],[])"]);
     Assert.notEquals(0, result.exitCode);
     Assert.stringContains("no-such-list.txt", result.output);
-  }
-
-  public function testAbsoluteReportPath()
-  {
-    var folder:String = FileSystem.absolutePath(ProgramRunner.OUTPUT_FOLDER).replace("\\", "/");
-    var fileName:String = '$folder/absolute.info';
-    if (FileSystem.exists(fileName))
-    {
-      FileSystem.deleteFile(fileName);
-    }
-    ProgramRunner.run("SlowCall", ProgramRunner.instrument("coverage", "SlowCall").concat(["-D", 'coverage-lcov-reporter=$fileName']));
-    Assert.isTrue(FileSystem.exists(fileName));
   }
 
   public function testProfilingIncludesUnusedTypes()

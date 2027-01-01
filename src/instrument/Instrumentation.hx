@@ -2003,7 +2003,7 @@ class Instrumentation
   #if (sys || nodejs)
   public static function workspaceFileName(name:String):String
   {
-    var filePath:String = Path.join([workspaceFolder(), name]);
+    var filePath:String = Path.isAbsolute(name) ? name : Path.join([workspaceFolder(), name]);
     var folder:String = Path.directory(filePath);
     if (folder.length > 0)
     {
