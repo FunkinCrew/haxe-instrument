@@ -22,6 +22,7 @@
 - fixed missing times of running functions in profiler summary and CSV report, e.g. after `Sys.exit`
 - fixed wrong line numbers in multi-line `return` and `throw` expressions, and a stack overflow when compiling deeply nested arrow functions
 - fixed Neko rejecting functions with long or nested conditions when measuring coverage
+- fixed profiling not including types that are only used through reflection
 - fixed compile errors in functions that end with an endless loop, and when profiling `return return`
 - fixed compile errors in code using the name `instrument`, and null safety errors in abstracts
 - fixed coverage adding `null` elements to array comprehensions, and calling overloaded operators for comparisons with `null`

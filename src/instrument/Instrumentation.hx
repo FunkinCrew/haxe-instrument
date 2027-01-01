@@ -98,14 +98,7 @@ class Instrumentation
     }
     for (pack in includePackProfiling)
     {
-      if (excludePackProfiling.length <= 0)
-      {
-        Compiler.include(pack, true, null, includePackProfiling);
-      }
-      else
-      {
-        Compiler.include(pack, true, excludePackProfiling, includePackProfiling);
-      }
+      Compiler.include(pack, true, excludePackProfiling, includeFolderProfiling);
     }
 
     switch (level)
@@ -116,10 +109,6 @@ class Instrumentation
       case Coverage:
         level = Both;
       case Profiling | Both:
-    }
-    for (pack in includePackCoverage)
-    {
-      Compiler.include(pack, true, excludePackCoverage, includeFolderCoverage);
     }
     Compiler.define("instrument-profiler");
   }

@@ -89,4 +89,12 @@ class TestFixedSetupIssues extends SetupTestCase
     var summary:ProgramResult = runWithFilters("[],[],[]");
     Assert.isTrue(summary.lines.exists(line -> ~/^types +1\/1 /.match(line)), summary.output);
   }
+
+  public function testProfilingIncludesUnusedTypes()
+  {
+    for (mode in ["coverage", "profiling"])
+    {
+      Assert.same(["included"], ProgramRunner.run("FindPlugin", ProgramRunner.instrument(mode, "plugins")).lines, null, 'not included with $mode');
+    }
+  }
 }

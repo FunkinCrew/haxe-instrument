@@ -26,14 +26,6 @@ class TestSetupIssues extends SetupTestCase
     Assert.isFalse(result.output.contains("field excluded not covered"));
   }
 
-  public function testProfilingIncludesUnusedTypes()
-  {
-    for (mode in ["coverage", "profiling"])
-    {
-      Assert.same(["included"], ProgramRunner.run("FindPlugin", ProgramRunner.instrument(mode, "plugins")).lines, null, 'not included with $mode');
-    }
-  }
-
   public function testPythonUsesRealLocks()
   {
     var fileName:String = '${ProgramRunner.OUTPUT_FOLDER}/locks.py';
