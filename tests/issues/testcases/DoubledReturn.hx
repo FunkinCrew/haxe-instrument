@@ -6,6 +6,20 @@ class DoubledReturn
   {
     var value:DoubledReturnValue = 1;
     trace(value.add(2));
+    trace(withoutHint(3));
+    returnVoid();
+    var explicitReturn = (value:Int) -> return value + 1;
+    trace(explicitReturn(4));
+  }
+
+  static function withoutHint(value:Int)
+  {
+    return return value * 2;
+  }
+
+  static function returnVoid()
+  {
+    return return trace("Void");
   }
 }
 

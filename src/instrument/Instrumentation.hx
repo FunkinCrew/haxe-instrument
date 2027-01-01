@@ -1671,6 +1671,9 @@ class Instrumentation
     }
     switch (expr.expr)
     {
+      case EReturn(e):
+        // `return return value`, only the inner one has a value
+        return replaceReturn(e);
       case EThrow(e):
         return relocateExpr(macro
           {

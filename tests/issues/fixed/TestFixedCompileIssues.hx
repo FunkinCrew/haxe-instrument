@@ -36,4 +36,9 @@ class TestFixedCompileIssues extends CompileTestCase
   {
     assertSameBehavior("EndlessLoops", ["coverage", "profiling"]);
   }
+
+  public function testDoubledReturn()
+  {
+    assertSameBehavior("DoubledReturn", ["profiling"]);
+  }
 }

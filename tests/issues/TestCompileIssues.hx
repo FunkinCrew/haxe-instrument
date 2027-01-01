@@ -7,11 +7,6 @@ import utest.Assert;
  */
 class TestCompileIssues extends CompileTestCase
 {
-  public function testDoubledReturn()
-  {
-    assertSameBehavior("DoubledReturn", ["profiling"]);
-  }
-
   public function testPositionsInMultiLineReturnAndThrow()
   {
     assertSameBehavior("MultiLinePositions", ["profiling"]);
