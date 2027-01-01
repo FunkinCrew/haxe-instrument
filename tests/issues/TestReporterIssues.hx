@@ -1,22 +1,10 @@
 package issues;
 
-import haxe.DynamicAccess;
-import haxe.Json;
-import haxe.Timer;
 import coverage.TestFileSummary.FileSummaryTestReporter;
 import instrument.coverage.BranchInfo;
 import instrument.coverage.BranchesInfo;
 import instrument.coverage.CoverageContext;
-import instrument.coverage.ExpressionInfo;
-import instrument.coverage.FieldInfo;
 import instrument.coverage.TypeInfo;
-import instrument.coverage.reporter.CodecovCoverageReporter;
-import instrument.coverage.reporter.ConsoleCoverageSummaryReporter;
-import instrument.coverage.reporter.EMMACoverageReporter;
-import instrument.profiler.reporter.D3FlameHierarchyReporter;
-import instrument.profiler.summary.HierarchicalData;
-import issues.ProgramRunner.ProgramResult;
-import issues.ReporterTestCase;
 import utest.Assert;
 
 using Lambda;
@@ -41,7 +29,7 @@ class TestReporterIssues extends ReporterTestCase
     {
       context.addType(new TypeInfo(index, "", file, file + ":1", file, 1, 10));
     }
-    context.calcStatistic(null);
+    context.calcStatistic([]);
     var reporter:FileSummaryTestReporter = new FileSummaryTestReporter();
     reporter.generateReport(context);
 

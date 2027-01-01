@@ -2,9 +2,6 @@ package issues;
 
 import haxe.Json;
 import instrument.profiler.reporter.data.CPUProfile.CPUProfileTwo;
-import instrument.profiler.summary.CallData;
-import instrument.profiler.summary.FlatSummary;
-import instrument.profiler.summary.HierarchicalSummary;
 import issues.ProgramRunner.ProgramResult;
 import utest.Assert;
 

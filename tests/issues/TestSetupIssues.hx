@@ -1,7 +1,6 @@
 package issues;
 
 import issues.ProgramRunner.ProgramResult;
-import sys.FileSystem;
 import sys.io.File;
 import utest.Assert;
 
