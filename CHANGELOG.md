@@ -24,6 +24,7 @@
 - fixed endless loop in `ConsoleCoverageFileSummaryReporter` for files with paths starting with `./` or `../`
 - fixed exception in `ConsoleCoverageFileSummaryReporter` for files without a folder
 - fixed instrumentation breaking compilation of code with a variable or field named `instrument`
+- fixed coverage breaking compilation of overloaded comparison operators that don't return a `Bool`
 - fixed comparisons with `null` calling overloaded `==` and `!=` operators of abstracts
 
 ## version 1.4.0 (2025-01-22)

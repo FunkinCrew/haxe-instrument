@@ -142,6 +142,28 @@ class CoverageContext
     return value;
   }
 
+  /**
+   * logs the branches of a comparison
+   *
+   * @param trueId id of the branch for `true`
+   * @param falseId id of the branch for `false`
+   * @param value result of the comparison. overloaded operators might not return a `Bool`, which counts for both branches
+   * @return the unchanged result
+   */
+  public static function logComparison<T>(trueId:Int, falseId:Int, value:T):T
+  {
+    var isBool:Bool = Std.isOfType(value, Bool);
+    if (!isBool || value == cast true)
+    {
+      logBranch(trueId);
+    }
+    if (!isBool || value == cast false)
+    {
+      logBranch(falseId);
+    }
+    return value;
+  }
+
   public static function logExpression(logId:Int)
   {
     lock.acquire();

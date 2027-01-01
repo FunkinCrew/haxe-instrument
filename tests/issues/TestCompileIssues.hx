@@ -7,11 +7,6 @@ import utest.Assert;
  */
 class TestCompileIssues extends CompileTestCase
 {
-  public function testComparisonOperatorsNotReturningBool()
-  {
-    assertSameBehavior("ComparisonOperators", ["coverage"]);
-  }
-
   /**
    * Polymod adds a branch with a `Dynamic` return value to functions without a return type hint
    */

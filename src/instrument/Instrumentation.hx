@@ -1399,13 +1399,13 @@ class Instrumentation
     branchesInfo.addBranch(branchTrue);
     branchesInfo.addBranch(branchFalse);
 
-    var trueExpr:Expr = macro
-      {InstrumentRuntime.InstrumentCoverage.logBranch($v{branchTrue.id}); true;}
-    var falseExpr:Expr = macro
-      {InstrumentRuntime.InstrumentCoverage.logBranch($v{branchFalse.id}); false;}
-
+    // overloaded operators can return any type, which has to stay the same
     return {
-      expr: EIf(expr, trueExpr, falseExpr),
+      expr: ECall(relocateExpr(macro InstrumentRuntime.InstrumentCoverage.logComparison, expr.pos), [
+        macro $v{branchTrue.id},
+        macro $v{branchFalse.id},
+        expr
+      ]),
       pos: expr.pos
     };
   }
