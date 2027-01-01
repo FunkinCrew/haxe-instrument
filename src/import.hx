@@ -1,4 +1,4 @@
-#if (cs || neko || cpp || macro || eval || java || hl)
+#if (target.threaded || macro)
 import sys.thread.Mutex;
 import sys.thread.Tls;
 #else

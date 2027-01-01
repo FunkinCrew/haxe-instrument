@@ -1,7 +1,6 @@
 package issues;
 
 import issues.ProgramRunner.ProgramResult;
-import sys.io.File;
 import utest.Assert;
 
 /**
@@ -24,18 +23,5 @@ class TestSetupIssues extends SetupTestCase
     ]);
     Assert.stringContains("field included not covered", result.output);
     Assert.isFalse(result.output.contains("field excluded not covered"));
-  }
-
-  public function testPythonUsesRealLocks()
-  {
-    var fileName:String = '${ProgramRunner.OUTPUT_FOLDER}/locks.py';
-    var result:ProgramResult = ProgramRunner.compile(ProgramRunner.instrument("coverage", "SlowCall").concat([
-      "-main",
-      '${ProgramRunner.PACKAGE}.SlowCall',
-      "--python",
-      fileName
-    ]));
-    Assert.equals(0, result.exitCode, result.output);
-    Assert.isFalse(File.getContent(fileName).contains("DummyMutex"));
   }
 }

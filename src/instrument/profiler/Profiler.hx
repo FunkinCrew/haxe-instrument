@@ -36,7 +36,12 @@ class Profiler
 
   static function getThreadContext():ThreadSummaryContext
   {
+    #if python
+    // throws in threads that haven't set a value yet
+    var context:Null<ThreadSummaryContext> = try currentContext.value catch (e:Exception) null;
+    #else
     var context:Null<ThreadSummaryContext> = currentContext.value;
+    #end
     if (context != null)
     {
       return context;

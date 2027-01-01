@@ -7,6 +7,7 @@ import instrument.profiler.summary.HierarchicalSummary;
 import issues.ProfilerTestCase;
 import issues.ProgramRunner.ProgramResult;
 import issues.ProgramRunner;
+import sys.io.File;
 import utest.Assert;
 
 using Lambda;
@@ -142,5 +143,33 @@ class TestFixedProfilerIssues extends ProfilerTestCase
     Assert.equals(0, result.exitCode, result.output);
     var count:Int = result.lines.filter(line -> line == "typed").length;
     Assert.isTrue(count >= 1 && count <= levels * levels, 'typed $count times');
+  }
+
+  /**
+   * every thread has to record all of its calls
+   */
+  public function testPythonThreads()
+  {
+    var folder:String = ProgramRunner.OUTPUT_FOLDER;
+    var build:ProgramResult = ProgramRunner.compile(ProgramRunner.instrument("profiling", "ThreadedCalls").concat([
+      "-D",
+      'profiler-csv-reporter=$folder/python.csv',
+      "-main",
+      '${ProgramRunner.PACKAGE}.ThreadedCalls',
+      "--python",
+      '$folder/threads.py'
+    ]));
+    Assert.equals(0, build.exitCode, build.output);
+    var result:ProgramResult = ProgramRunner.execute([Sys.systemName() == "Windows" ? "python" : "python3", '$folder/threads.py']);
+    Assert.equals(0, result.exitCode, result.output);
+
+    var calls:Array<String> = [
+      for (line in File.getContent('$folder/python.csv').split("\n"))
+      {
+        var columns:Array<String> = line.split(";");
+        if (columns[4] == "work") columns[1];
+      }
+    ];
+    Assert.same(["500", "500", "500", "500"], calls);
   }
 }

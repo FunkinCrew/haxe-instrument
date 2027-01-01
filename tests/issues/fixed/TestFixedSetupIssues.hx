@@ -4,6 +4,7 @@ import issues.ProgramRunner.ProgramResult;
 import issues.ProgramRunner;
 import issues.SetupTestCase;
 import sys.FileSystem;
+import sys.io.File;
 import utest.Assert;
 
 using Lambda;
@@ -96,5 +97,18 @@ class TestFixedSetupIssues extends SetupTestCase
     {
       Assert.same(["included"], ProgramRunner.run("FindPlugin", ProgramRunner.instrument(mode, "plugins")).lines, null, 'not included with $mode');
     }
+  }
+
+  public function testPythonUsesRealLocks()
+  {
+    var fileName:String = '${ProgramRunner.OUTPUT_FOLDER}/locks.py';
+    var result:ProgramResult = ProgramRunner.compile(ProgramRunner.instrument("coverage", "SlowCall").concat([
+      "-main",
+      '${ProgramRunner.PACKAGE}.SlowCall',
+      "--python",
+      fileName
+    ]));
+    Assert.equals(0, result.exitCode, result.output);
+    Assert.isFalse(File.getContent(fileName).contains("DummyMutex"));
   }
 }
