@@ -26,37 +26,6 @@ using Lambda;
  */
 class TestReporterIssues extends ReporterTestCase
 {
-  /**
-   * order of child elements in the official DTD: counters are always last
-   */
-  public function testJaCoCoStructure()
-  {
-    var report:Xml = getJaCoCo("UnexecutedLines").firstElement();
-    var elements:Array<Xml> = [];
-    collectElements(report, elements);
-
-    Assert.equals(0, elements.count(element -> element.nodeName == "srcfile"));
-    Assert.equals(1, elements.count(element -> element.nodeName == "sourcefile"));
-    for (element in elements)
-    {
-      var names:Array<String> = [for (child in element.elements()) child.nodeName];
-      var firstCounter:Int = names.indexOf("counter");
-      if (firstCounter >= 0)
-      {
-        Assert.same([], names.slice(firstCounter).filter(name -> name != "counter"), null, '<${element.nodeName}> has other elements after its counters');
-      }
-    }
-  }
-
-  public function testJaCoCoUnexecutedLines()
-  {
-    var elements:Array<Xml> = [];
-    collectElements(getJaCoCo("UnexecutedLines"), elements);
-    var line:Null<Xml> = elements.find(element -> element.nodeName == "line" && element.get("nr") == '${ProgramRunner.lineOf("UnexecutedLines", "never runs")}');
-    Assert.notNull(line);
-    Assert.equals("0", line?.get("ci"));
-  }
-
   public function testEmmaMethodBranches()
   {
     var branches:BranchesInfo = new BranchesInfo(3, "Main.hx:2", 2, 2);

@@ -13,12 +13,12 @@ class JaCoCoXmlCoverageReporter extends FileBaseReporter implements ICoverageRep
   {
     var root:Xml = Xml.createElement("report");
     root.set("name", "coverage report");
-    addGlobalStats(context, root);
-
     for (pack in context.packages)
     {
       root.addChild(buildPackageCoverage(pack));
     }
+    // the official DTD only allows counters after all other elements
+    addGlobalStats(context, root);
     output(root.toString());
   }
 
@@ -26,12 +26,6 @@ class JaCoCoXmlCoverageReporter extends FileBaseReporter implements ICoverageRep
   {
     var packXml:Xml = Xml.createElement("package");
     packXml.set("name", pack.pack);
-
-    packXml.addChild(buildCoverageCounter(CLASS, pack.typesCovered, pack.types.length));
-    packXml.addChild(buildCoverageCounter(METHOD, pack.fieldsCovered, pack.fieldCount));
-    packXml.addChild(buildCoverageCounter(LINE, pack.linesCovered, pack.lineCount));
-    packXml.addChild(buildCoverageCounter(BRANCH, pack.branchesCovered, pack.branchCount));
-    packXml.addChild(buildCoverageCounter(INSTRUCTION, pack.expressionsCovered, pack.expressionCount));
 
     var files:Array<FileInfo> = findFilesOfPackage(pack);
     for (file in files)
@@ -43,21 +37,27 @@ class JaCoCoXmlCoverageReporter extends FileBaseReporter implements ICoverageRep
     {
       packXml.addChild(buildTypeCoverage(type));
     }
+
+    packXml.addChild(buildCoverageCounter(CLASS, pack.typesCovered, pack.types.length));
+    packXml.addChild(buildCoverageCounter(METHOD, pack.fieldsCovered, pack.fieldCount));
+    packXml.addChild(buildCoverageCounter(LINE, pack.linesCovered, pack.lineCount));
+    packXml.addChild(buildCoverageCounter(BRANCH, pack.branchesCovered, pack.branchCount));
+    packXml.addChild(buildCoverageCounter(INSTRUCTION, pack.expressionsCovered, pack.expressionCount));
     return packXml;
   }
 
   function buildFileCoverage(file:FileInfo):Xml
   {
-    var fileXml:Xml = Xml.createElement("srcfile");
+    var fileXml:Xml = Xml.createElement("sourcefile");
     fileXml.set("name", file.file);
+
+    addLineCoverage(file, fileXml);
 
     fileXml.addChild(buildCoverageCounter(CLASS, file.typesCovered, file.types.length));
     fileXml.addChild(buildCoverageCounter(METHOD, file.fieldsCovered, file.fieldCount));
     fileXml.addChild(buildCoverageCounter(LINE, file.linesCovered, file.lineCount));
     fileXml.addChild(buildCoverageCounter(BRANCH, file.branchesCovered, file.branchCount));
     fileXml.addChild(buildCoverageCounter(INSTRUCTION, file.expressionsCovered, file.expressionCount));
-
-    addLineCoverage(file, fileXml);
     return fileXml;
   }
 
@@ -67,16 +67,16 @@ class JaCoCoXmlCoverageReporter extends FileBaseReporter implements ICoverageRep
     typeXml.set("name", type.name);
     typeXml.set("sourcefilename", type.file);
 
+    for (field in type.fields)
+    {
+      typeXml.addChild(buildFieldCoverage(field));
+    }
+
     typeXml.addChild(buildCoverageCounter(CLASS, type.isCovered() ? 1 : 0, 1));
     typeXml.addChild(buildCoverageCounter(METHOD, type.fieldsCovered, type.fields.length));
     typeXml.addChild(buildCoverageCounter(LINE, type.linesCovered, type.lineCount));
     typeXml.addChild(buildCoverageCounter(BRANCH, type.branchesCovered, type.branchCount));
     typeXml.addChild(buildCoverageCounter(INSTRUCTION, type.expressionsCovered, type.expressionCount));
-
-    for (field in type.fields)
-    {
-      typeXml.addChild(buildFieldCoverage(field));
-    }
     return typeXml;
   }
 
@@ -108,10 +108,7 @@ class JaCoCoXmlCoverageReporter extends FileBaseReporter implements ICoverageRep
         {
           if (expression.location.startsWith(fileName))
           {
-            for (line in expression.startLine...expression.endLine + 1)
-            {
-              setLineCounterInstructions(lineInfo, line, 1, expression.isCovered() ? 1 : 0);
-            }
+            setLineCounterInstructions(lineInfo, expression.startLine, 1, expression.isCovered() ? 1 : 0);
           }
         }
         for (branches in field.branches)
@@ -121,6 +118,15 @@ class JaCoCoXmlCoverageReporter extends FileBaseReporter implements ICoverageRep
             setLineCounterBranches(lineInfo, branches.startLine, branches.branchCount, branches.branchesCovered);
           }
         }
+      }
+    }
+    // lines without the start of an expression, e.g. closing braces
+    var hits:LineHits = LineHits.ofFile(file.types, fileName);
+    for (line in hits.lines)
+    {
+      if (!lineInfo.exists(line))
+      {
+        setLineCounterInstructions(lineInfo, line, 1, (hits.get(line) ?? 0) > 0 ? 1 : 0);
       }
     }
     var lineCounters:Array<JacocoLineCounters> = [for (_ => info in lineInfo) info];
