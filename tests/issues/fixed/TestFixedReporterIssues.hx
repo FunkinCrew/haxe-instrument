@@ -1,5 +1,6 @@
 package issues.fixed;
 
+import haxe.DynamicAccess;
 import haxe.Json;
 import haxe.Timer;
 import instrument.coverage.CoverageContext;
@@ -8,6 +9,7 @@ import instrument.coverage.FieldInfo;
 import instrument.profiler.summary.HierarchicalData;
 import issues.ProgramRunner.ProgramResult;
 import issues.ProgramRunner;
+import issues.ReporterTestCase.CodecovTestReporter;
 import issues.ReporterTestCase.FlameTestReporter;
 import issues.ReporterTestCase;
 import utest.Assert;
@@ -92,5 +94,15 @@ class TestFixedReporterIssues extends ReporterTestCase
 
     var node:{value:Float} = Json.parse(reporter.text);
     Assert.floatEquals(durationSeconds * 1000 * 1000, node.value);
+  }
+
+  public function testCodecovEscapesPaths()
+  {
+    var file:String = "C:\\library\\new\\Main.hx";
+    var reporter:CodecovTestReporter = new CodecovTestReporter();
+    reporter.generateReport(makeContext(file, []));
+
+    var report:{coverage:DynamicAccess<Any>} = Json.parse(reporter.text);
+    Assert.same([file], report.coverage.keys());
   }
 }

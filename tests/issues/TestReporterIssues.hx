@@ -73,16 +73,6 @@ class TestReporterIssues extends ReporterTestCase
     Assert.equals("0", line?.get("ci"));
   }
 
-  public function testCodecovEscapesPaths()
-  {
-    var file:String = "C:\\library\\new\\Main.hx";
-    var reporter:CodecovTestReporter = new CodecovTestReporter();
-    reporter.generateReport(makeContext(file, []));
-
-    var report:{coverage:DynamicAccess<Any>} = Json.parse(reporter.text);
-    Assert.same([file], report.coverage.keys());
-  }
-
   public function testEmmaMethodBranches()
   {
     var branches:BranchesInfo = new BranchesInfo(3, "Main.hx:2", 2, 2);

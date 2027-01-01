@@ -1,5 +1,6 @@
 package instrument.coverage.reporter;
 
+import haxe.Json;
 import haxe.macro.Compiler;
 
 class CodecovCoverageReporter extends FileBaseReporter implements ICoverageReporter
@@ -21,7 +22,7 @@ class CodecovCoverageReporter extends FileBaseReporter implements ICoverageRepor
         text.add(", ");
       }
       first = false;
-      text.add('\n"${file.file}": {');
+      text.add('\n${Json.stringify(file.file)}: {');
 
       var lineCov:Map<Int, String> = makeLineCoverage(file);
       var lineNumbers:Array<Int> = [for (line => _ in lineCov) line];
