@@ -48,7 +48,8 @@ class D3FlameHierarchyReporter extends FileBaseReporter implements IProfilerRepo
     }
     var node:D3FlameNode = {
       name: name,
-      value: Math.floor(tree.duration * 1000 * 1000)
+      // microseconds, don't fit into an Int after 35 minutes
+      value: Math.ffloor(tree.duration * 1000 * 1000)
     }
 
     if (tree.childs == null)

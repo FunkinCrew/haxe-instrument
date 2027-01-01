@@ -91,40 +91,6 @@ class TestReporterIssues extends ReporterTestCase
     Assert.equals("100% (2/2)", getEmmaMethodBranches([branches]));
   }
 
-  public function testEmmaMethodWithoutBranches()
-  {
-    var percentage:EReg = ~/^(0|100)% \(0\/0\)$/;
-    var branches:String = getEmmaMethodBranches([]);
-    Assert.isTrue(percentage.match(branches), 'invalid value: $branches');
-  }
-
-  public function testOverallCoverageWithoutData()
-  {
-    var overall:String = getOverallCoverage(new CoverageContext());
-    Assert.isTrue(~/^(0|100)%$/.match(overall), 'invalid value: $overall');
-  }
-
-  public function testOverallCoverageOfLargeProject()
-  {
-    var context:CoverageContext = new CoverageContext();
-    context.expressionCount = 300000;
-    context.expressionsCovered = 300000;
-    Assert.equals("100%", getOverallCoverage(context));
-  }
-
-  public function testFlameGraphOfLongSession()
-  {
-    var root:HierarchicalData = new HierarchicalData(null, null);
-    // without a decimal point, the interpreter would keep calculating with integers
-    var durationSeconds:Float = 3600.0;
-    root.setDuration(durationSeconds);
-    var reporter:FlameTestReporter = new FlameTestReporter();
-    reporter.endProfiler([], root);
-
-    var node:{value:Float} = Json.parse(reporter.text);
-    Assert.floatEquals(durationSeconds * 1000 * 1000, node.value);
-  }
-
   public function testSubtotalOfFilesWithoutFolder()
   {
     var context:CoverageContext = new CoverageContext();

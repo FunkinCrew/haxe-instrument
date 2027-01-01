@@ -19,28 +19,17 @@ class ConsoleCoverageSummaryReporter implements ICoverageReporter
     output('files        ${results(context.filesCovered, context.files.length)}');
     output('lines        ${results(context.linesCovered, context.lineCount)}');
     output("".rpad("=", 37));
-    var totalCoverage:Float = Math.floor(
-      (
-        context.fieldsCovered
-        + context.branchesCovered
-        + context.expressionsCovered
-      ) * 10000 / (context.fieldCount + context.branchCount + context.expressionCount)
-    ) / 100;
+    var totalCoverage:Float = Percentage.calc(
+      context.fieldsCovered + context.branchesCovered + context.expressionsCovered,
+      context.fieldCount + context.branchCount + context.expressionCount
+    );
     output("Overall:     " + '$totalCoverage% '.lpad(" ", 24));
     output("".rpad("=", 37));
   }
 
   function results(covered:Int, count:Int):String
   {
-    var percent:Float = if (count <= 0)
-    {
-      0;
-    }
-    else
-    {
-      Math.floor(covered * 10000 / count) / 100;
-    }
-    return '$covered/$count'.lpad(" ", 15) + ' ($percent%)'.lpad(" ", 9);
+    return '$covered/$count'.lpad(" ", 15) + ' (${Percentage.calc(covered, count)}%)'.lpad(" ", 9);
   }
 
   function output(text:String)

@@ -1,10 +1,14 @@
 package issues.fixed;
 
+import haxe.Json;
 import haxe.Timer;
+import instrument.coverage.CoverageContext;
 import instrument.coverage.ExpressionInfo;
 import instrument.coverage.FieldInfo;
+import instrument.profiler.summary.HierarchicalData;
 import issues.ProgramRunner.ProgramResult;
 import issues.ProgramRunner;
+import issues.ReporterTestCase.FlameTestReporter;
 import issues.ReporterTestCase;
 import utest.Assert;
 
@@ -54,5 +58,39 @@ class TestFixedReporterIssues extends ReporterTestCase
     var totals:EReg = ~/lines +(\S+)/;
     Assert.isTrue(totals.match(result.output));
     Assert.equals('$covered/$total', totals.matched(1));
+  }
+
+  public function testEmmaMethodWithoutBranches()
+  {
+    var percentage:EReg = ~/^(0|100)% \(0\/0\)$/;
+    var branches:String = getEmmaMethodBranches([]);
+    Assert.isTrue(percentage.match(branches), 'invalid value: $branches');
+  }
+
+  public function testOverallCoverageWithoutData()
+  {
+    var overall:String = getOverallCoverage(new CoverageContext());
+    Assert.isTrue(~/^(0|100)%$/.match(overall), 'invalid value: $overall');
+  }
+
+  public function testOverallCoverageOfLargeProject()
+  {
+    var context:CoverageContext = new CoverageContext();
+    context.expressionCount = 300000;
+    context.expressionsCovered = 300000;
+    Assert.equals("100%", getOverallCoverage(context));
+  }
+
+  public function testFlameGraphOfLongSession()
+  {
+    var root:HierarchicalData = new HierarchicalData(null, null);
+    // without a decimal point, the interpreter would keep calculating with integers
+    var durationSeconds:Float = 3600.0;
+    root.setDuration(durationSeconds);
+    var reporter:FlameTestReporter = new FlameTestReporter();
+    reporter.endProfiler([], root);
+
+    var node:{value:Float} = Json.parse(reporter.text);
+    Assert.floatEquals(durationSeconds * 1000 * 1000, node.value);
   }
 }

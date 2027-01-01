@@ -202,27 +202,13 @@ class ConsoleCoverageFileSummaryReporter implements ICoverageReporter
   function summaryColumn(count:Int, covered:Int, columnLen:Int):String
   {
     var nums:String = '$covered/$count';
-    var percent:String = if (count <= 0)
-    {
-      "0%".lpad(" ", 6);
-    }
-    else
-    {
-      '${Math.floor(covered * 10000 / count) / 100}%'.lpad(" ", 6);
-    }
+    var percent:String = '${Percentage.calc(covered, count)}%'.lpad(" ", 6);
     return percent.rpad(" ", columnLen - nums.length) + nums;
   }
 
   function overallSumColumn(count:Int, covered:Int, columnLen:Int):String
   {
-    var percent:String = if (count <= 0)
-    {
-      "0%".lpad(" ", 6);
-    }
-    else
-    {
-      '${Math.floor(covered * 10000 / count) / 100}%'.lpad(" ", 6);
-    }
+    var percent:String = '${Percentage.calc(covered, count)}%'.lpad(" ", 6);
     return percent.lpad(" ", columnLen);
   }
 

@@ -32,6 +32,8 @@
 - fixed `macro` functions counting as not covered
 - fixed slow coverage reports for long functions
 - fixed line totals of console, EMMA and JaCoCo reporters counting lines as covered when only the code around them was executed
+- fixed invalid percentages in coverage reports without data or with more than 200000 items
+- fixed invalid times in D3 flame graphs of long sessions
 - fixed comparisons with `null` calling overloaded `==` and `!=` operators of abstracts
 
 ## version 1.4.0 (2025-01-22)

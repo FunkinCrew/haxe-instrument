@@ -105,7 +105,7 @@ class EMMACoverageReporter extends FileBaseReporter implements ICoverageReporter
 
   function buildCoverageLine(type:EMMACoverageType, count:Int, covered:Int):Xml
   {
-    var coverageValue:String = '${Math.floor(covered * 10000 / count) / 100}% ($covered/$count)';
+    var coverageValue:String = '${Percentage.calc(covered, count)}% ($covered/$count)';
     var coverage:Xml = Xml.createElement("coverage");
     coverage.set("type", type);
     coverage.set("value", coverageValue);
