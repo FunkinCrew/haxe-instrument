@@ -91,4 +91,44 @@ class TestFixedProfilerIssues extends ProfilerTestCase
     Assert.equals(2, calls[0].count);
     Assert.floatEquals(10, calls[0].duration);
   }
+
+  public function testSummaryOfRunningCalls()
+  {
+    var calls:Map<String, Array<String>> = [
+      for (line in ProgramRunner.getReport("ExitDuringCalls", "profiling", "profiler-csv-reporter").split("\n").slice(1))
+      {
+        var columns:Array<String> = line.split(";");
+        columns[4] => columns;
+      }
+    ];
+    for (name in ["main", "stop"])
+    {
+      var columns:Array<String> = calls.get(name) ?? ["", "0", "0"];
+      Assert.equals("1", columns[1], 'invocations of $name');
+      Assert.isTrue(Std.parseFloat(columns[2]) >= 90, '$name only takes ${columns[2]} ms');
+    }
+    Assert.isTrue(calls.exists("finished"));
+  }
+
+  public function testSummaryReportsDuringRecursiveCall()
+  {
+    var summary:FlatSummary = new FlatSummary();
+    var outer:CallData = makeCall(1, "recursive", haxe.Timer.stamp(), -1);
+    var inner:CallData = makeCall(2, "recursive", outer.startTime, -1);
+    summary.enterFunction(outer);
+    summary.enterFunction(inner);
+    Sys.sleep(0.05);
+    summary.endProfiler();
+    var calls = [for (call in summary.summary) call];
+    Assert.equals(1, calls.length);
+    Assert.equals(2, calls[0].count);
+    Assert.floatEquals(0.05, calls[0].duration, 0.03);
+
+    inner.endTime = haxe.Timer.stamp();
+    summary.exitFunction(inner);
+    summary.endProfiler();
+    outer.endTime = haxe.Timer.stamp();
+    summary.exitFunction(outer);
+    Assert.floatEquals(outer.endTime - outer.startTime, calls[0].duration, 0.001);
+  }
 }

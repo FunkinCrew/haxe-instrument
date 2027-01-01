@@ -1,5 +1,7 @@
 package instrument.profiler.summary;
 
+import haxe.Timer;
+
 /**
  * calls of a single thread, `Profiler` prevents simultaneous access
  */
@@ -16,7 +18,7 @@ class FlatSummary implements ISummary
   var stack:Array<FunctionCalls>;
 
   /**
-   * finished calls by location and name.
+   * calls by location and name. duration of running calls only gets added by `endProfiler`.
    * duration of recursive functions only includes their outermost calls, which already contain the time of all others
    */
   public var summary(default, null):Map<String, CallSummaryData>;
@@ -32,13 +34,32 @@ class FlatSummary implements ISummary
   {
   }
 
+  /**
+   * includes the time of running calls for a report, the calls themselves can continue afterwards
+   */
   public function endProfiler()
   {
+    var endTime:Float = Timer.stamp();
+    for (calls in stack)
+    {
+      var runningDuration:Float = endTime - calls.startTime;
+      calls.summary.duration += runningDuration - calls.openDuration;
+      calls.openDuration = runningDuration;
+    }
   }
 
   public function enterFunction(data:CallData)
   {
     var calls:FunctionCalls = findFunction(data);
+    if (calls.summary.count <= 0)
+    {
+      summary.set('${data.location} ${data.className}.${data.functionName}', calls.summary);
+    }
+    if (calls.running <= 0)
+    {
+      calls.startTime = data.startTime;
+    }
+    calls.summary.count++;
     calls.running++;
     stack.push(calls);
   }
@@ -60,6 +81,8 @@ class FlatSummary implements ISummary
     }
     var calls:FunctionCalls = {
       running: 0,
+      startTime: 0,
+      openDuration: 0,
       summary: {
         threadId: data.threadId,
         location: data.location,
@@ -76,15 +99,11 @@ class FlatSummary implements ISummary
   public function exitFunction(data:CallData)
   {
     var calls:FunctionCalls = stack.pop() ?? throw "exitFunction called without a matching enterFunction";
-    if (calls.summary.count <= 0)
-    {
-      summary.set('${data.location} ${data.className}.${data.functionName}', calls.summary);
-    }
-    calls.summary.count++;
     calls.running--;
     if (calls.running <= 0)
     {
-      calls.summary.duration += data.endTime - data.startTime;
+      calls.summary.duration += data.endTime - data.startTime - calls.openDuration;
+      calls.openDuration = 0;
     }
   }
 }
@@ -92,5 +111,16 @@ class FlatSummary implements ISummary
 private typedef FunctionCalls =
 {
   var running:Int;
+
+  /**
+   * start of the outermost running call
+   */
+  var startTime:Float;
+
+  /**
+   * part of duration that belongs to a call that was still running when the last report was made
+   */
+  var openDuration:Float;
+
   var summary:CallSummaryData;
 }
