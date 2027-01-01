@@ -1933,6 +1933,16 @@ class Instrumentation
     // there is no expected type when nothing uses the value, e.g. in a callback without a return value
     var isStatement:Bool = expected == null || isVoidType(expected);
     var isUnknown:Bool = !isStatement && Context.follow(expected).match(TMono(_));
+    if (isUnknown && value.expr.match(ECast(_, null)))
+    {
+      // has no type of its own, and could still turn out to be `Void` because of another `return`
+      return macro @:pos(value.pos)
+      {
+        var result:Dynamic = $value;
+        $exit;
+        cast result;
+      }
+    }
     if (isUnknown && maybeVoid)
     {
       try

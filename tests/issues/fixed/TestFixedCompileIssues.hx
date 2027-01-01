@@ -18,4 +18,12 @@ class TestFixedCompileIssues extends CompileTestCase
     var params:Array<String> = ProgramRunner.instrument("coverage", "ComparisonOperators").concat(["-D", "coverage-console-missing-reporter"]);
     Assert.same(ProgramRunner.run("ComparisonOperators", []).lines, ProgramRunner.run("ComparisonOperators", params).lines);
   }
+
+  /**
+   * Polymod adds a branch with a `Dynamic` return value to functions without a return type hint
+   */
+  public function testVoidCallAndDynamicReturnValue()
+  {
+    assertSameBehavior("ScriptOverride", ["profiling"]);
+  }
 }

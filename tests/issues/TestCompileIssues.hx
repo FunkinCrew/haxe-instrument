@@ -7,14 +7,6 @@ import utest.Assert;
  */
 class TestCompileIssues extends CompileTestCase
 {
-  /**
-   * Polymod adds a branch with a `Dynamic` return value to functions without a return type hint
-   */
-  public function testVoidCallAndDynamicReturnValue()
-  {
-    assertSameBehavior("ScriptOverride", ["profiling"]);
-  }
-
   public function testDoubledReturn()
   {
     assertSameBehavior("DoubledReturn", ["profiling"]);

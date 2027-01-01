@@ -40,6 +40,7 @@
 - fixed absolute paths for report files
 - changed missing files with lists of includes, folders or excludes to be an error
 - changed report files to be created in the current folder when a program runs on a different machine than it was built on
+- fixed profiling breaking compilation of functions without a return type hint that return an untyped `cast` and the result of a `Void` function
 - fixed comparisons with `null` calling overloaded `==` and `!=` operators of abstracts
 
 ## version 1.4.0 (2025-01-22)
