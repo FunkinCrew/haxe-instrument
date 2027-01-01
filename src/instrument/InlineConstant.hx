@@ -167,7 +167,7 @@ class InlineConstant
     hasRecordingCalls = true;
     return switch (functionName)
     {
-      case "instrument.coverage.CoverageContext.logComparison" | "instrument.coverage.CoverageContext.logNotNull":
+      case "instrument.coverage.CoverageContext.logComparison" | "instrument.coverage.CoverageContext.logCondition" | "instrument.coverage.CoverageContext.logNotNull":
         getValue(args[args.length - 1]);
       case "instrument.coverage.CoverageContext.logExpression" | "instrument.coverage.CoverageContext.logBranch":
         null;

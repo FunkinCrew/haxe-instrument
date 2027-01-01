@@ -197,6 +197,27 @@ class CoverageContext
     return value;
   }
 
+  /**
+   * logs the branches of an operand of `&&` or `||`
+   *
+   * @param trueId id of the branch for `true`
+   * @param falseId id of the branch for everything else, e.g. `null` in a `Dynamic`
+   * @param value value of the operand
+   * @return the unchanged value
+   */
+  public static function logCondition<T>(trueId:Int, falseId:Int, value:T):T
+  {
+    if (value == cast true)
+    {
+      logBranch(trueId);
+    }
+    else
+    {
+      logBranch(falseId);
+    }
+    return value;
+  }
+
   public static function logExpression(logId:Int)
   {
     lock.acquire();

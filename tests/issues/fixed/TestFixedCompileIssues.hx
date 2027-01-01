@@ -90,4 +90,15 @@ class TestFixedCompileIssues extends CompileTestCase
   {
     assertSameBehavior("DeeplyNestedCallbacks", ["coverage", "profiling"]);
   }
+
+  /**
+   * Neko can't load functions that use too many variables at once
+   */
+  public function testNestedConditionsOnNeko()
+  {
+    for (params in [[], ProgramRunner.instrument("coverage", "NestedConditions")])
+    {
+      Assert.equals("true\nnot set\n", buildAndRun("NestedConditions", "neko", ["npx", "neko"], params).output);
+    }
+  }
 }

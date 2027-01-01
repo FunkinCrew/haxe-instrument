@@ -1460,25 +1460,13 @@ class Instrumentation
     branchesInfo.addBranch(branchTrue);
     branchesInfo.addBranch(branchFalse);
 
-    var varExpr:Expr = {
-      expr: EVars([{
-        name: "_instrumentValue",
-        type: null,
-        expr: instrumentExpr(ensureBlockExpr(expr))
-      }]),
-      pos: expr.pos
-    };
-    var trueExpr:Expr = macro
-      {InstrumentRuntime.InstrumentCoverage.logBranch($v{branchTrue.id}); _instrumentValue;}
-    var falseExpr:Expr = macro
-      {InstrumentRuntime.InstrumentCoverage.logBranch($v{branchFalse.id}); cast false;}
-
-    var ifExpr:Expr = {
-      expr: EIf(macro cast _instrumentValue, trueExpr, falseExpr),
-      pos: expr.pos
-    };
+    // a single call, because Neko can't load functions with too many nested variables
     return {
-      expr: EBlock([varExpr, ifExpr]),
+      expr: ECall(macro @:pos(expr.pos) InstrumentRuntime.InstrumentCoverage.logCondition, [
+        macro $v{branchTrue.id},
+        macro $v{branchFalse.id},
+        instrumentExpr(ensureBlockExpr(expr))
+      ]),
       pos: expr.pos
     };
   }
