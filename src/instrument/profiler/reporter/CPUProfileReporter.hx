@@ -247,7 +247,6 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
     for (call in tree.calls)
     {
       var parent:HierarchicalData = tree.parent ?? throw 'called function ${tree.location} has no parent';
-      trace(tree.id + " " + call.startTime + " " + call.endTime);
       deltaSamples.push({
         id: tree.id,
         sampleTime: call.startTime

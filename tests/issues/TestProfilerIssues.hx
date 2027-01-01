@@ -26,15 +26,6 @@ class TestProfilerIssues extends ProfilerTestCase
     ], [for (line in result.lines) if (callPattern.match(line)) callPattern.matched(1) + callPattern.matched(2)]);
   }
 
-  public function testCpuProfileHasNoDebugOutput()
-  {
-    var result:ProgramResult = ProgramRunner.run("UnknownReturnType", ProgramRunner.instrument("profiling", "UnknownReturnType").concat([
-      "-D",
-      'profiler-cpuprofile-reporter=${ProgramRunner.OUTPUT_FOLDER}/debug.cpuprofile'
-    ]));
-    Assert.equals("", result.output);
-  }
-
   /**
    * all times in the file have to be microseconds
    */

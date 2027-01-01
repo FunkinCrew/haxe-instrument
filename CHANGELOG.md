@@ -25,6 +25,7 @@
 - fixed profiling not including types that are only used through reflection
 - fixed `main` functions of other types creating reports while the program is still running
 - fixed crashes and lost data in Python programs with multiple threads
+- fixed debug output, times, line numbers and script ids of `.cpuprofile` files
 - fixed compile errors in functions that end with an endless loop, and when profiling `return return`
 - fixed compile errors in code using the name `instrument`, and null safety errors in abstracts
 - fixed coverage adding `null` elements to array comprehensions, and calling overloaded operators for comparisons with `null`

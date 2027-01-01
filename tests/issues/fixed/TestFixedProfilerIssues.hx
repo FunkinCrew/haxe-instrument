@@ -145,6 +145,15 @@ class TestFixedProfilerIssues extends ProfilerTestCase
     Assert.isTrue(count >= 1 && count <= levels * levels, 'typed $count times');
   }
 
+  public function testCpuProfileHasNoDebugOutput()
+  {
+    var result:ProgramResult = ProgramRunner.run("UnknownReturnType", ProgramRunner.instrument("profiling", "UnknownReturnType").concat([
+      "-D",
+      'profiler-cpuprofile-reporter=${ProgramRunner.OUTPUT_FOLDER}/debug.cpuprofile'
+    ]));
+    Assert.equals("", result.output);
+  }
+
   /**
    * every thread has to record all of its calls
    */
