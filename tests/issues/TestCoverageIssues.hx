@@ -8,11 +8,6 @@ import utest.Assert;
  */
 class TestCoverageIssues extends CoverageTestCase
 {
-  public function testMacroFunctionsAreNotCounted()
-  {
-    Assert.notContains('${ProgramRunner.lineOf("MacroFunction", "macro")}: field makeValue not covered', ProgramRunner.getMissingCoverage("MacroFunction"));
-  }
-
   public function testNullCoalescingAssignment()
   {
     assertMissingBranch("never assigned");

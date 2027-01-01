@@ -361,6 +361,11 @@ class Instrumentation
     var typeLevel:InstrumentationType = context.level;
     for (field in fields)
     {
+      if (field.access.contains(AMacro))
+      {
+        // only runs inside of the compiler
+        continue;
+      }
       context.level = filterFieldMeta(field.meta, typeLevel);
       context.level = filterFieldName(field.name, context.level);
       switch (context.level)
