@@ -27,6 +27,7 @@
 - fixed coverage breaking compilation of overloaded comparison operators that don't return a `Bool`
 - fixed profiler counting the time of threads twice, and adding time of running calls again with every report
 - fixed profiler mixing up functions that start on the same line
+- fixed profiler summaries adding up the time of nested calls in recursive functions
 - fixed comparisons with `null` calling overloaded `==` and `!=` operators of abstracts
 
 ## version 1.4.0 (2025-01-22)

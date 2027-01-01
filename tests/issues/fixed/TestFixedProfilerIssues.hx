@@ -75,4 +75,20 @@ class TestFixedProfilerIssues extends ProfilerTestCase
     }
     Assert.same(["first", "second"], [for (child in summary.root.childs ?? []) child.functionName]);
   }
+
+  public function testRecursiveCallsAreNotAddedTwice()
+  {
+    var summary:FlatSummary = new FlatSummary();
+    var outer:CallData = makeCall(1, "recursive", 0, 10);
+    var inner:CallData = makeCall(2, "recursive", 2, 8);
+    summary.enterFunction(outer);
+    summary.enterFunction(inner);
+    summary.exitFunction(inner);
+    summary.exitFunction(outer);
+
+    var calls = [for (call in summary.summary) call];
+    Assert.equals(1, calls.length);
+    Assert.equals(2, calls[0].count);
+    Assert.floatEquals(10, calls[0].duration);
+  }
 }
