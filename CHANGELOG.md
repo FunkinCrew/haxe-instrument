@@ -20,6 +20,7 @@
 - fixed compilation with Haxe nightly builds
 - fixed compile time of nested arrow functions doubling with every level when profiling
 - fixed missing times of running functions in profiler summary and CSV report, e.g. after `Sys.exit`
+- fixed wrong line numbers in multi-line `return` and `throw` expressions, and a stack overflow when compiling deeply nested arrow functions
 - fixed compile errors in functions that end with an endless loop, and when profiling `return return`
 - fixed compile errors in code using the name `instrument`, and null safety errors in abstracts
 - fixed coverage adding `null` elements to array comprehensions, and calling overloaded operators for comparisons with `null`

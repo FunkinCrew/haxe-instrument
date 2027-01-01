@@ -7,11 +7,6 @@ import utest.Assert;
  */
 class TestCompileIssues extends CompileTestCase
 {
-  public function testPositionsInMultiLineReturnAndThrow()
-  {
-    assertSameBehavior("MultiLinePositions", ["profiling"]);
-  }
-
   public function testInvalidConditionStaysAnError()
   {
     var error:String = "Int should be Bool";

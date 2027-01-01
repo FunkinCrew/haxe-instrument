@@ -7,6 +7,9 @@ class MultiLinePositions
   static function main()
   {
     returnValue();
+    var returnFromArrow:() -> Int = () -> printLine("arrow")
+      + printLine("arrow end");
+    returnFromArrow();
     try
     {
       throwValue();

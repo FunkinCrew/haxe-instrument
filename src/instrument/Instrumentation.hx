@@ -1287,17 +1287,16 @@ class Instrumentation
       case None | Coverage:
       case Profiling | Both:
         var location:Location = PositionTools.toLocation(expr.pos);
-        var entry:Expr = macro var __profiler__id__:Int = InstrumentRuntime.InstrumentProfiler.enterFunction(
+        var entry:Expr = macro @:pos(expr.pos) var __profiler__id__:Int = InstrumentRuntime.InstrumentProfiler.enterFunction(
           $v{location.locationToString()},
           $v{context.className},
           $v{name},
           null
         );
-        exprs.unshift(relocateExpr(entry, expr.pos));
+        exprs.unshift(entry);
         if (!allReturn)
         {
-          var exit:Expr = macro InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
-          exprs.push(relocateExpr(exit, expr.pos));
+          exprs.push(macro @:pos(expr.pos) InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__));
         }
     }
     return {
@@ -1327,7 +1326,7 @@ class Instrumentation
       var fieldInfo = coverageContext.findFieldInfo(location.file.toString(), location.range.start.line, location.range.end.line);
       fieldInfo.addExpression(expressionInfo);
     }
-    return relocateExpr(macro InstrumentRuntime.InstrumentCoverage.logExpression($v{expressionInfo.id}), expr.pos);
+    return macro @:pos(expr.pos) InstrumentRuntime.InstrumentCoverage.logExpression($v{expressionInfo.id});
   }
 
   static function makeBlock(expr:Expr):Expr
@@ -1737,7 +1736,7 @@ class Instrumentation
 
     // overloaded operators can return any type, which has to stay the same
     return {
-      expr: ECall(relocateExpr(macro InstrumentRuntime.InstrumentCoverage.logComparison, expr.pos), [
+      expr: ECall(macro @:pos(expr.pos) InstrumentRuntime.InstrumentCoverage.logComparison, [
         macro $v{branchTrue.id},
         macro $v{branchFalse.id},
         expr
@@ -1774,7 +1773,7 @@ class Instrumentation
 
     // both sides have to keep their types, comparing the left side with `null` here would not compile for types that can't be `null`
     var loggedLeft:Expr = {
-      expr: ECall(relocateExpr(macro InstrumentRuntime.InstrumentCoverage.logNotNull, exprLeft.pos), [
+      expr: ECall(macro @:pos(exprLeft.pos) InstrumentRuntime.InstrumentCoverage.logNotNull, [
         macro $v{branchTrue.id},
         instrumentExpr(ensureBlockExpr(exprLeft))
       ]),
@@ -1903,15 +1902,15 @@ class Instrumentation
       case None | Coverage if (implicitReturn):
         if (expr == null)
         {
-          return relocateExpr(macro
-            {
-              @:implicitReturn return;
-            }, Context.currentPos());
-        }
-        return relocateExpr(macro
+          return macro @:pos(Context.currentPos())
           {
-            @:implicitReturn return (${instrumentExpr(expr)});
-          }, expr.pos);
+            @:implicitReturn return;
+          };
+        }
+        return macro @:pos(expr.pos)
+        {
+          @:implicitReturn return (${instrumentExpr(expr)});
+        };
       case None | Coverage:
         if (expr == null)
         {
@@ -1929,11 +1928,11 @@ class Instrumentation
     }
     if (expr == null)
     {
-      return relocateExpr(macro
-        {
-          InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
-          return;
-        }, Context.currentPos());
+      return macro @:pos(Context.currentPos())
+      {
+        InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
+        return;
+      };
     }
     switch (expr.expr)
     {
@@ -1941,12 +1940,12 @@ class Instrumentation
         // `return return value`, only the inner one has a value
         return replaceReturn(e);
       case EThrow(e):
-        return relocateExpr(macro
-          {
-            var result = (${instrumentExpr(e)});
-            InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
-            @:implicitReturn return throw result;
-          }, expr.pos);
+        return macro @:pos(expr.pos)
+        {
+          var result = (${instrumentExpr(e)});
+          InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
+          @:implicitReturn return throw result;
+        };
       case _:
     }
 
@@ -1961,21 +1960,21 @@ class Instrumentation
     }
     if (isVoid(returnType))
     {
-      return relocateExpr(macro
-        {
-          ${instrumentExpr(expr)};
-          InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
-          return;
-        }, expr.pos);
+      return macro @:pos(expr.pos)
+      {
+        ${instrumentExpr(expr)};
+        InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
+        return;
+      };
     }
 
     // without the type hint, expressions relying on the function's return type for inference fail to compile
-    return relocateExpr(macro
-      {
-        var result:$returnType = (${instrumentExpr(expr)});
-        InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
-        return (result);
-      }, expr.pos);
+    return macro @:pos(expr.pos)
+    {
+      var result:$returnType = (${instrumentExpr(expr)});
+      InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
+      return (result);
+    };
   }
 
   /**
@@ -2106,12 +2105,12 @@ class Instrumentation
       case Both:
     }
 
-    return relocateExpr(macro
-      {
-        var result = (${instrumentExpr(expr)});
-        InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
-        throw result;
-      }, expr.pos);
+    return macro @:pos(expr.pos)
+    {
+      var result = (${instrumentExpr(expr)});
+      InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
+      throw result;
+    };
   }
 
   static function replaceSysExit(expr:Expr):Expr
@@ -2293,12 +2292,6 @@ class Instrumentation
     {
       return null;
     }
-  }
-
-  static function relocateExpr(expr:Expr, pos:Position):Expr
-  {
-    expr.pos = pos;
-    return expr.map((e) -> relocateExpr(e, pos));
   }
 
   static function callsMacro(expr:TypedExpr):Bool

@@ -80,4 +80,14 @@ class TestFixedCompileIssues extends CompileTestCase
   {
     assertSameBehavior("MacroArguments", ["coverage", "profiling"]);
   }
+
+  public function testPositionsInMultiLineReturnAndThrow()
+  {
+    assertSameBehavior("MultiLinePositions", ["coverage", "profiling"]);
+  }
+
+  public function testDeeplyNestedCallbacks()
+  {
+    assertSameBehavior("DeeplyNestedCallbacks", ["coverage", "profiling"]);
+  }
 }
