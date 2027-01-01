@@ -51,5 +51,29 @@ class Returns implements ICoverageTestee
     catch (e:String)
     {
     }
+    for (value in [First, Second])
+    {
+      (value : ReturnsValue).toNumber();
+    }
+  }
+}
+
+enum Value
+{
+  First;
+  Second;
+}
+
+abstract ReturnsValue(Value) from Value
+{
+  public inline function toNumber():Int
+  {
+    switch (this)
+    {
+      case First:
+        return 1;
+      case Second:
+        return 2;
+    }
   }
 }

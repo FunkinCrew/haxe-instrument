@@ -13,6 +13,7 @@ class CallTree
     switchWithoutDefault(2);
     switchAllCases(Second);
     arrows();
+    inlineFunctions(Second, 2);
     after();
   }
 
@@ -108,6 +109,24 @@ class CallTree
     });
   }
 
+  static function inlineFunctions(order:CallTreeOrder, value:CallTreeNumber)
+  {
+    inline function localInline(order:Order):Int
+    {
+      switch (order)
+      {
+        case First:
+          return 1;
+        case Second:
+          return 2;
+      }
+    }
+    localInline(order);
+    order.toNumber();
+    value.check();
+    after();
+  }
+
   static function callback(callback:(value:Int) -> Void)
   {
     callback(1);
@@ -127,4 +146,33 @@ enum Order
 {
   First;
   Second;
+}
+
+/**
+ * functions of abstracts stay inline
+ */
+abstract CallTreeOrder(Order) from Order to Order
+{
+  public inline function toNumber():Int
+  {
+    switch (this)
+    {
+      case First:
+        return 1;
+      case Second:
+        return 2;
+    }
+  }
+}
+
+abstract CallTreeNumber(Int) from Int
+{
+  public inline function check():Void
+  {
+    switch (this)
+    {
+      case 1:
+        throw "invalid";
+    }
+  }
 }

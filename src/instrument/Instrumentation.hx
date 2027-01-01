@@ -455,7 +455,7 @@ class Instrumentation
         }
         initFieldContext(field);
         removeNullSafety(field);
-        context.allReturns = hasAllReturns(fun.expr);
+        context.allReturns = hasAllReturns(fun.expr, context.isInline);
         #if debug_instrumentation
         Sys.println(debugPosition(field.pos) + BEFORE + fun.expr.toString());
         #end
@@ -729,13 +729,13 @@ class Instrumentation
           case null:
             return null;
           case FAnonymous:
-            var allReturn:Bool = hasAllReturns(f.expr);
+            var allReturn:Bool = hasAllReturns(f.expr, false);
             f.expr = instrumentFunctionExpr(instrumentExpr(ensureBlockExpr(f.expr)), '<anon-${context.anonFuncCounter++}>', allReturn);
           case FNamed(name, inlined):
-            var allReturn:Bool = hasAllReturns(f.expr);
+            var allReturn:Bool = hasAllReturns(f.expr, inlined == true);
             f.expr = instrumentFunctionExpr(instrumentExpr(ensureBlockExpr(f.expr)), name, allReturn);
           case FArrow:
-            var allReturn:Bool = hasAllReturns(f.expr);
+            var allReturn:Bool = hasAllReturns(f.expr, false);
             f.expr = instrumentFunctionExpr(instrumentExpr(ensureBlockExpr(f.expr)), '<anon-arrow-${context.anonFuncCounter++}>', allReturn);
         }
         context.returnType = outerReturnType;
@@ -1265,7 +1265,7 @@ class Instrumentation
     branchesInfo.addBranch(branchTrue);
     branchesInfo.addBranch(branchFalse);
 
-    var ifReturns:Bool = hasAllReturns(ifExpr);
+    var ifReturns:Bool = hasAllReturns(ifExpr, context.isInline);
     if (elseExpr != null)
     {
       elseExpr = instrumentExpr(ensureBlockExpr(elseExpr));
@@ -1458,7 +1458,10 @@ class Instrumentation
     };
   }
 
-  static function hasAllReturns(expr:Expr):Bool
+  /**
+   * @param isInline whether the expression belongs to a function that stays inline
+   */
+  static function hasAllReturns(expr:Expr, isInline:Bool):Bool
   {
     if ((expr == null) || (expr.expr == null))
     {
@@ -1469,17 +1472,17 @@ class Instrumentation
       case EBlock(exprs):
         for (e in exprs)
         {
-          if (hasAllReturns(e))
+          if (hasAllReturns(e, isInline))
           {
             return true;
           }
         }
         false;
       case EIf(econd, eif, eelse):
-        var result:Bool = hasAllReturns(eif);
+        var result:Bool = hasAllReturns(eif, isInline);
         if (eelse != null)
         {
-          result = result && hasAllReturns(eelse);
+          result = result && hasAllReturns(eelse, isInline);
         }
         else
         {
@@ -1487,30 +1490,49 @@ class Instrumentation
         }
         result;
       case ESwitch(e, cases, edef):
-        // without a default branch there might be values that don't match any case
-        var result:Bool = hasAllReturns(edef);
+        // without a default branch there might be values that don't match any case.
+        // inline functions can only return from a `switch` that is exhaustive, Haxe rejects others as "not final return"
+        var result:Bool = (edef == null) ? isInline && containsReturn(expr) : hasAllReturns(edef, isInline);
         for (c in cases)
         {
-          result = result && hasAllReturns(c.expr);
+          result = result && hasAllReturns(c.expr, isInline);
         }
         result;
       case ETry(e, catches):
-        var result:Bool = hasAllReturns(e);
+        var result:Bool = hasAllReturns(e, isInline);
         for (c in catches)
         {
-          result = result && hasAllReturns(c.expr);
+          result = result && hasAllReturns(c.expr, isInline);
         }
         result;
       case EUntyped(e):
-        hasAllReturns(e);
+        hasAllReturns(e, isInline);
       case EReturn(e):
         true;
       case EThrow(e):
         true;
       case EMeta(s, e):
-        hasAllReturns(e);
+        hasAllReturns(e, isInline);
       default:
         false;
+    }
+  }
+
+  /**
+   * @return `true` if there is a `return` anywhere inside of an expression, except for those of nested functions
+   */
+  static function containsReturn(expr:Expr):Bool
+  {
+    return switch (expr.expr)
+    {
+      case EReturn(_):
+        true;
+      case EFunction(_, _):
+        false;
+      case _:
+        var result:Bool = false;
+        expr.iter(e -> result = result || containsReturn(e));
+        result;
     }
   }
 

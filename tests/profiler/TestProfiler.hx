@@ -77,6 +77,11 @@ class TestProfiler implements ITest
       "----arrowBody 1",
       "----after 1",
       "---<anon-arrow-2> 1",
+      "-inlineFunctions 1",
+      "--localInline 1",
+      "--toNumber 1",
+      "--check 1",
+      "--after 1",
       "-after 1"
     ], runAndGetOutput("CallTree", extraParams));
   }

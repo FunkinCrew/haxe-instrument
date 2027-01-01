@@ -14,11 +14,6 @@ class TestCompileIssues implements ITest
   {
   }
 
-  public function testExhaustiveSwitchInInlineAbstract()
-  {
-    assertSameBehavior("InlineAbstractSwitch", ["coverage", "profiling"]);
-  }
-
   public function testVariablesNamedInstrument()
   {
     assertSameBehavior("VariableNames", ["coverage", "profiling"]);
