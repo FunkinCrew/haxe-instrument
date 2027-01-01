@@ -151,7 +151,8 @@ class Instrumentation
       var fileName:String = cast inclExcl;
       if (!FileSystem.exists(fileName))
       {
-        return [];
+        // an empty list would include everything
+        Context.fatalError('instrument: list file "$fileName" not found', Context.currentPos());
       }
       var content = File.getContent(fileName);
       content.split("\n").map(s -> s.trim()).filter(s -> s.length > 0);

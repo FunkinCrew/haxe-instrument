@@ -38,6 +38,7 @@
 - fixed LCOV reports listing only one branch per line, and using the same name for functions of different types
 - fixed structure of JaCoCo reports, and lines counting as covered when only the code around them was executed
 - fixed absolute paths for report files
+- changed missing files with lists of includes, folders or excludes to be an error
 - fixed comparisons with `null` calling overloaded `==` and `!=` operators of abstracts
 
 ## version 1.4.0 (2025-01-22)

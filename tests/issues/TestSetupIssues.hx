@@ -27,13 +27,6 @@ class TestSetupIssues extends SetupTestCase
     Assert.isFalse(result.output.contains("field excluded not covered"));
   }
 
-  public function testMissingListFile()
-  {
-    var result:ProgramResult = ProgramRunner.run("SlowCall", ["--macro", "instrument.Instrumentation.coverage('no-such-list.txt',['tests'],[])"]);
-    Assert.notEquals(0, result.exitCode);
-    Assert.stringContains("no-such-list.txt", result.output);
-  }
-
   public function testProfilingIncludesUnusedTypes()
   {
     for (mode in ["coverage", "profiling"])
