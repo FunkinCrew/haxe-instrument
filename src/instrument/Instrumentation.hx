@@ -723,7 +723,15 @@ class Instrumentation
             case Coverage | Both:
               instrumentedExprs.push(logExpression(e));
           }
-          instrumentedExprs = addExprOrBlock(instrumentExpr(e), instrumentedExprs);
+          if (e.expr.match(EBlock(_)))
+          {
+            // has its own scope, its variables can have the same names as others outside of it
+            instrumentedExprs.push(instrumentExpr(e));
+          }
+          else
+          {
+            instrumentedExprs = addExprOrBlock(instrumentExpr(e), instrumentedExprs);
+          }
           for (e in context.missingBranches)
           {
             instrumentedExprs.push(e);

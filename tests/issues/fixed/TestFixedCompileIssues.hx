@@ -26,4 +26,9 @@ class TestFixedCompileIssues extends CompileTestCase
   {
     assertSameBehavior("ScriptOverride", ["profiling"]);
   }
+
+  public function testVariablesInNestedBlocks()
+  {
+    assertSameBehavior("NestedScopes", ["coverage", "profiling"]);
+  }
 }
