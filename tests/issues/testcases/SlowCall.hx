@@ -2,7 +2,7 @@ package issues.testcases;
 
 class SlowCall
 {
-  static function main()
+  static function main() // entry point
   {
     wait();
   }

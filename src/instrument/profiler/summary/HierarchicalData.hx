@@ -2,6 +2,11 @@ package instrument.profiler.summary;
 
 class HierarchicalData
 {
+  /**
+   * number of recorded starts and ends of calls
+   */
+  static var eventCount:Int = 0;
+
   public var id(default, null):Int;
   public var location(default, null):String;
   public var className(default, null):String;
@@ -65,8 +70,11 @@ class HierarchicalData
     #if profiler_cpuprofile_reporter
     calls.push({
       startTime: data.startTime,
-      endTime: data.endTime
+      endTime: data.endTime,
+      startIndex: eventCount,
+      endIndex: -1
     });
+    eventCount++;
     #end
     if (count <= 0)
     {
@@ -88,7 +96,10 @@ class HierarchicalData
   {
     if (calls.length > 0)
     {
-      calls[calls.length - 1].endTime = endTime;
+      var call:HierarchyCallData = calls[calls.length - 1];
+      call.endTime = endTime;
+      call.endIndex = eventCount;
+      eventCount++;
     }
     lastEndTime = endTime;
   }
@@ -201,4 +212,10 @@ typedef HierarchyCallData =
 {
   var startTime:Float;
   var endTime:Float;
+
+  /**
+   * position in the order of all starts and ends, because more than one can have the same time
+   */
+  var startIndex:Int;
+  var endIndex:Int;
 }

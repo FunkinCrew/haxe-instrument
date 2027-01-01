@@ -80,5 +80,6 @@ typedef CPUPositionTickInfoTwo =
 typedef CPUDeltaSample =
 {
   var id:Int;
+  var index:Int;
   var sampleTime:Float;
 }

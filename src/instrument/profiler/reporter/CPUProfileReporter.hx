@@ -159,12 +159,9 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
 
     var deltaSamples:Array<CPUDeltaSample> = [];
 
-    var startTime:Int = Math.floor(tree.firstStartTime * 1000);
-    var endTime:Int = Math.floor(tree.lastEndTime * 1000);
-
-    var totalHitCount:Int = tree.getTotalHitCount();
-    var sampleFactor:Float = totalHitCount / (endTime - startTime);
-    // trace(totalHitCount);
+    // microseconds, like all times in the file. they don't fit into an `Int`
+    var startTime:Float = Math.ffloor(tree.firstStartTime * 1000 * 1000);
+    var endTime:Float = Math.ffloor(tree.lastEndTime * 1000 * 1000);
 
     var profile:CPUProfileTwo = {
       nodes: [],
@@ -174,12 +171,13 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
       timeDeltas: timeDeltas
     };
     collectChildNodesTwo(tree, profile, deltaSamples);
+    deltaSamples.sort((a, b) -> a.index - b.index);
     deltaSamples.push({
       id: tree.id,
+      index: deltaSamples.length,
       sampleTime: tree.lastEndTime
     });
 
-    deltaSamples.sort(sortDeltaSamples);
     var lastStartTime:Float = 0;
     for (sample in deltaSamples)
     {
@@ -212,9 +210,10 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
     if (index > 0)
     {
       url = tree.location.substr(0, index);
-      lineNum = Std.parseInt(tree.location.substr(index + 1)) ?? throw 'no line number in location ${tree.location}';
+      // first line is 0
+      lineNum = (Std.parseInt(tree.location.substr(index + 1)) ?? throw 'no line number in location ${tree.location}') - 1;
       columnNum = 0;
-      scriptId = '${getScriptId(tree.className)}';
+      scriptId = '${getScriptId(url)}';
     }
     else
     {
@@ -223,7 +222,7 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
 
     var callFrame:CPUCallFrameTwo = {
       functionName: name,
-      scriptId: url,
+      scriptId: scriptId,
       url: url,
       lineNumber: lineNum,
       columnNumber: columnNum
@@ -249,10 +248,12 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
       var parent:HierarchicalData = tree.parent ?? throw 'called function ${tree.location} has no parent';
       deltaSamples.push({
         id: tree.id,
+        index: call.startIndex,
         sampleTime: call.startTime
       });
       deltaSamples.push({
         id: parent.id,
+        index: call.endIndex,
         sampleTime: call.endTime
       });
     }
@@ -268,27 +269,14 @@ class CPUProfileReporter extends FileBaseReporter implements IProfilerReporter
     }
   }
 
-  function sortDeltaSamples(a:CPUDeltaSample, b:CPUDeltaSample):Int
+  function getScriptId(url:String):Int
   {
-    if (a.sampleTime < b.sampleTime)
-    {
-      return -1;
-    }
-    if (a.sampleTime > b.sampleTime)
-    {
-      return 1;
-    }
-    return 0;
-  }
-
-  function getScriptId(name:String):Int
-  {
-    var scriptId:Null<Int> = scriptIds.get(name);
+    var scriptId:Null<Int> = scriptIds.get(url);
     if (scriptId != null)
     {
       return scriptId;
     }
-    scriptIds.set(name, nextScriptId);
+    scriptIds.set(url, nextScriptId);
     return nextScriptId++;
   }
 

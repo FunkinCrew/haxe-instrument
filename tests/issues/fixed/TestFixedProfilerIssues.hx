@@ -1,5 +1,8 @@
 package issues.fixed;
 
+import haxe.Json;
+import instrument.profiler.reporter.data.CPUProfile.CPUProfileNodeTwo;
+import instrument.profiler.reporter.data.CPUProfile.CPUProfileTwo;
 import instrument.profiler.summary.CallData;
 import instrument.profiler.summary.FlatSummary;
 import instrument.profiler.summary.HierarchicalData;
@@ -152,6 +155,55 @@ class TestFixedProfilerIssues extends ProfilerTestCase
       'profiler-cpuprofile-reporter=${ProgramRunner.OUTPUT_FOLDER}/debug.cpuprofile'
     ]));
     Assert.equals("", result.output);
+  }
+
+  /**
+   * all times in the file have to be microseconds
+   */
+  public function testCpuProfileTimes()
+  {
+    var profile:CPUProfileTwo = getCpuProfile();
+    var durationMicros:Float = profile.endTime - profile.startTime;
+    var sampledMicros:Float = profile.timeDeltas.fold((delta:Int, sum:Float) -> sum + delta, 0.0);
+    Assert.isTrue(sampledMicros >= 50000, 'samples only take $sampledMicros');
+    Assert.floatEquals(sampledMicros, durationMicros, 20000);
+  }
+
+  public function testCpuProfileScriptIds()
+  {
+    var scriptIds:Array<String> = [for (node in getCpuProfile().nodes) node.callFrame.scriptId];
+    Assert.isTrue(scriptIds.length > 0);
+    Assert.same([], scriptIds.filter(id -> !~/^\d+$/.match(id)));
+  }
+
+  /**
+   * `main` and `wait` can start at the same time
+   */
+  public function testCpuProfileSampledFunctions()
+  {
+    var profile:CPUProfileTwo = getCpuProfile();
+    var names:Map<Int, String> = [for (node in profile.nodes) node.id => node.callFrame.functionName];
+    var waitMicros:Float = 0;
+    for (index => id in profile.samples)
+    {
+      if (names.get(id) == "wait")
+      {
+        // a sample lasts until the next one
+        waitMicros += profile.timeDeltas[index + 1];
+      }
+    }
+    Assert.isTrue(waitMicros >= 90000, 'wait only takes $waitMicros');
+  }
+
+  public function testCpuProfileLineNumbers()
+  {
+    var main:Null<CPUProfileNodeTwo> = getCpuProfile().nodes.find(node -> node.callFrame.functionName == "main");
+    Assert.equals(ProgramRunner.lineOf("SlowCall", "entry point") - 1, main?.callFrame.lineNumber);
+  }
+
+  function getCpuProfile():CPUProfileTwo
+  {
+    return Json.parse(ProgramRunner.getReport("SlowCall", "profiling", "profiler-cpuprofile-reporter"));
   }
 
   /**
