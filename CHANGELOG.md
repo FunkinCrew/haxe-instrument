@@ -11,6 +11,7 @@
 - improved speed of profiled calls and of coverage reports for long functions
 - fixed profiling breaking compilation of `return` expressions that rely on the return type or call a `Void` function, and of arrow functions used as `Void` callbacks, see [#24](https://github.com/AlexHaxe/haxe-instrument/issues/24)
 - fixed coverage breaking compilation of map comprehensions, some uses of `??`, and comparison operators that don't return a `Bool`
+- fixed method calls on `Dynamic` objects losing their object on JS and Neko, if an argument contains a condition or comparison
 - fixed variables of nested blocks replacing variables with the same name outside of them
 - fixed compile errors in functions that end with an endless loop, and when profiling `return return`
 - fixed compile errors in code using the name `instrument`, and null safety errors in abstracts

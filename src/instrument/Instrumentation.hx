@@ -26,6 +26,7 @@ import instrument.coverage.ExpressionInfo;
 import instrument.coverage.FieldInfo;
 import instrument.coverage.TypeInfo;
 
+using Lambda;
 using haxe.macro.ExprTools;
 using instrument.InstrumentationType;
 #end
@@ -799,7 +800,12 @@ class Instrumentation
         replaceThrow(e);
 
       case ECall(e, params):
+        var losesObject:Bool = canLoseObject(e, params);
         var instumentedExpr:Expr = expr.map(instrumentExpr);
+        if (losesObject)
+        {
+          instumentedExpr = keepObject(instumentedExpr);
+        }
         switch (e.expr)
         {
           case EField(e, field, _):
@@ -964,6 +970,91 @@ class Instrumentation
         };
       default:
         expr.map(instrumentExpr);
+    }
+  }
+
+  /**
+   * Haxe splits calls like `object.method(argument)` into reading `object.method` and calling it, if an argument contains statements.
+   * on JS and Neko that loses the object when its type is `Dynamic`. instrumentation adds statements to conditions and comparisons,
+   * and calling a profiled function counts as a side effect, which splits earlier calls of a chain as well
+   *
+   * @return `true` if instrumenting a call can have this effect
+   */
+  static function canLoseObject(callee:Expr, params:Array<Expr>):Bool
+  {
+    if (!Context.defined("js") && !Context.defined("neko"))
+    {
+      return false;
+    }
+    return switch (callee.expr)
+    {
+      case EField({expr: EConst(CIdent("super"))}, _, _):
+        false;
+      case EField({expr: EConst(CIdent(name)) | EField(_, name, _)}, _, _) if (~/^_*[A-Z]/.match(name)):
+        // static function
+        false;
+      case EField(_, _, _):
+        params.exists(getsStatements);
+      case _:
+        false;
+    }
+  }
+
+  /**
+   * @return `true` if instrumentation adds statements to an expression
+   */
+  static function getsStatements(expr:Expr):Bool
+  {
+    return switch (expr.expr)
+    {
+      case EBinop(OpBoolAnd | OpBoolOr | OpEq | OpNotEq | OpGt | OpGte | OpLt | OpLte | OpNullCoal, _, _) | ETernary(_, _, _) | EIf(_, _, _):
+        true;
+      case EBlock(_) | ESwitch(_, _, _) | ETry(_, _) | EFor(_, _) | EWhile(_, _, _) | EField(_, _, Safe) | EThrow(_) | EReturn(_):
+        true;
+      case EFunction(_, _):
+        false;
+      case _:
+        var result:Bool = false;
+        expr.iter(e -> result = result || getsStatements(e));
+        result;
+    }
+  }
+
+  static function keepObject(call:Expr):Expr
+  {
+    return switch (call.expr)
+    {
+      case ECall({expr: EField(object, name, kind), pos: pos}, params) if (!isFieldPath(object)):
+        // `callMethod` has to type the object, which must not happen more than once for chained calls
+        macro @:pos(call.pos)
+        {
+          var _instrumentObject = $object;
+          InstrumentRuntime.InstrumentControl.callMethod(${{
+            expr: ECall({
+              expr: EField(macro @:pos(object.pos) _instrumentObject, name, kind),
+              pos: pos
+            }, params),
+            pos: call.pos
+          }});
+        }
+      case _:
+        macro @:pos(call.pos) InstrumentRuntime.InstrumentControl.callMethod($call);
+    }
+  }
+
+  /**
+   * @return `true` for variables and their fields, e.g. `some.object.field`
+   */
+  static function isFieldPath(expr:Expr):Bool
+  {
+    return switch (expr.expr)
+    {
+      case EConst(CIdent(_)):
+        true;
+      case EField(e, _, Normal | null):
+        isFieldPath(e);
+      case _:
+        false;
     }
   }
 
@@ -2095,6 +2186,50 @@ class Instrumentation
       $exit;
       result;
     }
+  }
+
+  /**
+   * calls a method without losing its object. only the typer knows if the object's type is `Dynamic`
+   *
+   * @param call call of a method, its object is a variable or field
+   */
+  @:noCompletion
+  macro public static function callMethod(call:Expr):Expr
+  {
+    return switch (call.expr)
+    {
+      case ECall({expr: EField(object, name, kind), pos: pos}, params):
+        var method:Null<TypedExpr> = try
+        {
+          Context.typeExpr({expr: EField(object, name, Normal), pos: pos});
+        }
+        catch (e:Exception)
+        {
+          // e.g. a macro function, which can only be typed together with its arguments
+          null;
+        }
+        switch (method)
+        {
+          case {expr: TField(_, FDynamic(_)), t: Context.follow(_) => type = (TDynamic(null) | TMono(_))}:
+            var args:Expr = {expr: EArrayDecl(params), pos: call.pos};
+            var result:Expr = macro @:pos(call.pos) InstrumentRuntime.InstrumentControl.callDynamic($object, $v{name}, ($args : Array<Dynamic>));
+            if (type.match(TMono(_)))
+            {
+              result = macro @:pos(call.pos) cast $result;
+            }
+            kind == Safe ? macro @:pos(call.pos) ($object == null ? null : $result) : result;
+          case _:
+            call;
+        }
+      case _:
+        call;
+    }
+  }
+
+  @:noCompletion
+  public static function callDynamic(object:Dynamic, name:String, args:Array<Dynamic>):Dynamic
+  {
+    return Reflect.callMethod(object, Reflect.field(object, name), args);
   }
 
   macro public static function workspaceFolder():ExprOf<String>

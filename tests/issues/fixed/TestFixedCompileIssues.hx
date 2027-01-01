@@ -1,6 +1,7 @@
 package issues.fixed;
 
 import issues.CompileTestCase;
+import issues.ProgramRunner.ProgramResult;
 import issues.ProgramRunner;
 import utest.Assert;
 
@@ -40,5 +41,30 @@ class TestFixedCompileIssues extends CompileTestCase
   public function testDoubledReturn()
   {
     assertSameBehavior("DoubledReturn", ["profiling"]);
+  }
+
+  /**
+   * only these targets lose the object of a call
+   */
+  public function testMethodCallsOnDynamicObjects()
+  {
+    for (target => command in ["js" => ["node"], "neko" => ["npx", "neko"]])
+    {
+      var expected:ProgramResult = buildAndRun("DynamicMethodCalls", target, command, []);
+      Assert.equals(0, expected.exitCode, expected.output);
+      for (modes in [["coverage"], ["profiling"], ["coverage", "profiling"]])
+      {
+        var params:Array<String> = [for (mode in modes) for (param in ProgramRunner.instrument(mode, "DynamicMethodCalls")) param];
+        Assert.equals(expected.output, buildAndRun("DynamicMethodCalls", target, command, params).output, '$target with ${modes.join(" and ")}');
+      }
+    }
+  }
+
+  function buildAndRun(testcase:String, target:String, command:Array<String>, params:Array<String>):ProgramResult
+  {
+    var fileName:String = '${ProgramRunner.OUTPUT_FOLDER}/$testcase.$target.${target == "js" ? "js" : "n"}';
+    var build:ProgramResult = ProgramRunner.compile(params.concat(["-main", '${ProgramRunner.PACKAGE}.$testcase', '--$target', fileName]));
+    Assert.equals(0, build.exitCode, build.output);
+    return ProgramRunner.execute(command.concat([fileName]));
   }
 }
