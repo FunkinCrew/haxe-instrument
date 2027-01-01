@@ -351,7 +351,13 @@ class Instrumentation
     }
     if (context.level == None)
     {
-      return null;
+      if (!needsExitCallReplacement())
+      {
+        return null;
+      }
+      var fields:Array<Field> = Context.getBuildFields();
+      var changedFields:Array<Field> = fields.filter(replaceExitCalls);
+      return changedFields.length > 0 ? fields : null;
     }
 
     #if (!instrument_quiet)
@@ -373,6 +379,7 @@ class Instrumentation
       switch (context.level)
       {
         case None:
+          replaceExitCalls(field);
           continue;
         case Coverage | Profiling | Both:
       }
@@ -1821,6 +1828,49 @@ class Instrumentation
       }
     }
     return fields;
+  }
+
+  /**
+   * `sysExitField` has no effect on targets where `Sys.exit` is a native function
+   */
+  static function needsExitCallReplacement():Bool
+  {
+    return (Context.defined("hl") || Context.defined("eval")) && !'${context.pack}.'.startsWith("instrument.");
+  }
+
+  /**
+   * creates reports before calls of `Sys.exit` in a field without instrumentation
+   *
+   * @return `true` if field contains such calls
+   */
+  static function replaceExitCalls(field:Field):Bool
+  {
+    if (!needsExitCallReplacement())
+    {
+      return false;
+    }
+    var changed:Bool = false;
+    function replace(expr:Expr):Expr
+    {
+      return switch (expr.expr)
+      {
+        case ECall({expr: EField({expr: EConst(CIdent("Sys"))}, "exit", _)}, [code]):
+          changed = true;
+          {
+            expr: replaceSysExit(code).expr,
+            pos: expr.pos
+          };
+        default:
+          expr.map(replace);
+      }
+    }
+    switch (field.kind)
+    {
+      case FFun(f) if (f.expr != null && !field.access.contains(AMacro)):
+        f.expr = replace(f.expr);
+      case _:
+    }
+    return changed;
   }
 
   static function hookExit(field:Field)

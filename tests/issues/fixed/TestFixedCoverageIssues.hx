@@ -21,4 +21,9 @@ class TestFixedCoverageIssues extends CoverageTestCase
     Assert.stringContains("UncaughtException.hx line 7", result.output);
     Assert.stringContains(CoverageTestCase.SUMMARY_TITLE, result.output);
   }
+
+  public function testReportAfterExitInOtherCode()
+  {
+    Assert.stringContains(CoverageTestCase.SUMMARY_TITLE, runWithSummary("ExitInOtherCode").output);
+  }
 }
