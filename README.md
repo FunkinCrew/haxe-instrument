@@ -167,7 +167,7 @@ includes full coverage data down to lines and branches (visualisation of partial
 
 ### Codecov coverage reporter (untested)
 
-writes coverage data using Codecov's Json coverage foramt. filename defaults to `codecov.json` in your workspace root. you can set a different name and folder. Codecov reporter will try to create output folder. folder name is relative to your workspace root (or whereever you run Haxe from).
+writes coverage data using Codecov's Json coverage format. filename defaults to `codecov.json` in your workspace root. you can set a different name and folder. Codecov reporter will try to create output folder. folder name is relative to your workspace root (or whereever you run Haxe from).
 includes line coverage for each file, partial branches show up as "1/2" or "3/4".
 
 ```hxml
@@ -209,7 +209,7 @@ instead of passing an array each parameter will also take a filename pointing to
 
 without any include packages everything except for Haxe's standard library and instrument itself gets instrumented. you get a warning for include packages and folders that don't match any compiled class.
 
-profiling was written with multithreading in mind, but's currently untested
+profiling supports programs with multiple threads, reports list calls of each thread separately
 
 ### console profiling reporters
 
@@ -284,25 +284,25 @@ srcDemo/demo/MyTestApp.hx:4: MyTestApp.<anon-arrow-0> 1 0.011920928955078125ms
 
 ### CSV profiling reporter
 
-writes profiling data to a CSV file using `thread;invocations;total time in ms;class;function;location` columns. filename defaults to `summary.csv` in your workspace root. you can set a different name and folder. csv reporter will try to create output folder. folder name is relative to your workspace root (or whereever you run Haxe from).
+writes profiling data to a CSV file using `thread;invocations;total time in ms;class;function;location` columns. filename defaults to `profiler.csv` in your workspace root. you can set a different name and folder. csv reporter will try to create output folder. folder name is relative to your workspace root (or whereever you run Haxe from).
 
 ```hxml
 -D profiler-csv-reporter
--D profiler-csv-reporter=summary.xml
+-D profiler-csv-reporter=summary.csv
 ```
 
 ### D3 Flamegraph profiling reporter
 
-writes a json file compatible with d3-flame-graph javascript library.f ilename defaults to `flame.json` in your workspace root. you can set a different name and folder. d3 reporter will try to create output folder. folder name is relative to your workspace root (or whereever you run Haxe from).
+writes a json file compatible with d3-flame-graph javascript library. filename defaults to `flame.json` in your workspace root. you can set a different name and folder. d3 reporter will try to create output folder. folder name is relative to your workspace root (or whereever you run Haxe from).
 
 ```hxml
 -D profiler-d3-reporter
 -D profiler-d3-reporter=flame.json
 ```
 
-### .cpuprofile profiling reporter (WIP)
+### .cpuprofile profiling reporter
 
-work in progress - supposed to write a file in .cpuprofile format to be used in e.g. `vscode-js-profile-flame` VSCode extension.
+writes a file in .cpuprofile format to be used in e.g. `vscode-js-profile-flame` VSCode extension. filename defaults to `profiler.cpuprofile` in your workspace root. programs with more than one thread create a file for each of them.
 
 ```hxml
 -D profiler-cpuprofile-reporter
