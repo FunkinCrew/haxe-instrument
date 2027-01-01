@@ -26,7 +26,7 @@ class Coverage
   public static function endCustomCoverage(reporters:Array<ICoverageReporter>)
   {
     final ctxt = loadContext();
-    ctxt.calcStatistic(CoverageContext.covered);
+    ctxt.calcStatistic(CoverageContext.copyCovered());
     for (report in reporters)
     {
       report.generateReport(ctxt);
@@ -41,7 +41,7 @@ class Coverage
    */
   public static function resetAttributableCoverage()
   {
-    CoverageContext.coveredAttributable?.clear();
+    CoverageContext.resetAttributable();
   }
 
   /**
@@ -54,7 +54,7 @@ class Coverage
   public static function reportAttributableCoverage(reporters:Array<ICoverageReporter>)
   {
     final ctxt = loadContext();
-    ctxt.calcStatistic(CoverageContext.coveredAttributable);
+    ctxt.calcStatistic(CoverageContext.copyAttributable());
     for (report in reporters)
     {
       report.generateReport(ctxt);

@@ -1,5 +1,6 @@
 package instrument.profiler;
 
+import haxe.Exception;
 import haxe.Timer;
 import instrument.profiler.reporter.IProfilerReporter;
 import instrument.profiler.summary.CallData;
@@ -16,7 +17,6 @@ import instrument.profiler.summary.HierarchicalData;
 class Profiler
 {
   static var profilerId:Null<Int>;
-  static var completed:Bool = false;
 
   // __init__ assigns the fields below before any instrumented code can run, which the null safety checker cannot see.
   // initializing them here instead would run too late for code called from static initializers of other types.
@@ -81,11 +81,6 @@ class Profiler
       return -1;
     }
     context.itsMe = true;
-
-    if (completed)
-    {
-      return -1;
-    }
     lock.acquire();
     var newId:Int = nextId();
     var data:CallData = {
@@ -128,10 +123,6 @@ class Profiler
     {
       return;
     }
-    if (completed)
-    {
-      return;
-    }
     context.itsMe = true;
     lock.acquire();
     var endTime:Float = Timer.stamp();
@@ -159,10 +150,6 @@ class Profiler
       return;
     }
     if (context.itsMe)
-    {
-      return;
-    }
-    if (completed)
     {
       return;
     }
@@ -224,11 +211,28 @@ class Profiler
       return;
     }
     context.itsMe = true;
-    completed = true;
-
-    for (threadId => ctx in threadContexts)
+    // other threads have to wait until the report is complete
+    lock.acquire();
+    try
     {
-      ctx.itsMe = true;
+      reportAll();
+    }
+    catch (e:Exception)
+    {
+      lock.release();
+      context.itsMe = false;
+      throw e;
+    }
+    lock.release();
+    context.itsMe = false;
+    #end
+  }
+
+  #if instrument_profiler
+  static function reportAll()
+  {
+    for (_ => ctx in threadContexts)
+    {
       commitLastCallData(ctx);
       for (s in [ctx.flatSummary, ctx.hierarchicalSummary])
       {
@@ -254,13 +258,8 @@ class Profiler
     {
       r.endProfiler(summary, root);
     }
-    for (_ => ctx in threadContexts)
-    {
-      ctx.itsMe = false;
-    }
-    completed = false;
-    #end
   }
+  #end
 
   static function commitLastCallData(context:ThreadSummaryContext)
   {
@@ -297,7 +296,6 @@ class Profiler
 
   static function __init__()
   {
-    completed = false;
     lock = new Mutex();
     lock.acquire();
 

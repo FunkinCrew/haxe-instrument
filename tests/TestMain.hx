@@ -2,6 +2,7 @@ import sys.FileSystem;
 import sys.io.File;
 import coverage.TestCoverage;
 import coverage.TestFileSummary;
+import issues.fixed.TestFixedProfilerIssues;
 import profiler.TestProfiler;
 import utest.ITest;
 import utest.Runner;
@@ -11,7 +12,7 @@ class TestMain
 {
   public static function main()
   {
-    var tests:Array<() -> ITest> = [TestCoverage.new, TestFileSummary.new, TestProfiler.new];
+    var tests:Array<() -> ITest> = [TestCoverage.new, TestFileSummary.new, TestProfiler.new, TestFixedProfilerIssues.new];
     final runner:Runner = new Runner();
     runner.onComplete.add(_ ->
     {

@@ -6,10 +6,13 @@ import instrument.coverage.TypeInfo.TypeInfoStruct;
 @:ignoreCoverage
 class CoverageContext
 {
-  static var lock:Null<Mutex> = null;
   static var id:Int = 0;
-  public static var covered:Null<Map<Int, Int>> = null;
-  public static var coveredAttributable:Null<Map<Int, Int>> = null;
+
+  // __init__ assigns the fields below before any instrumented code can run, which the null safety checker cannot see.
+  // creating them with the first logged expression instead lets threads overwrite each other's
+  @:nullSafety(Off) static var lock:Mutex;
+  @:nullSafety(Off) public static var covered:Map<Int, Int>;
+  @:nullSafety(Off) public static var coveredAttributable:Map<Int, Int>;
 
   public var types:Array<TypeInfo>;
   public var files:Array<FileInfo>;
@@ -141,31 +144,49 @@ class CoverageContext
 
   public static function logExpression(logId:Int)
   {
-    var mutex:Null<Mutex> = lock;
-    if (mutex == null)
-    {
-      mutex = new Mutex();
-      lock = mutex;
-    }
-    var counts:Null<Map<Int, Int>> = covered;
-    if (counts == null)
-    {
-      counts = new Map<Int, Int>();
-      covered = counts;
-    }
-    var attributableCounts:Null<Map<Int, Int>> = coveredAttributable;
-    if (attributableCounts == null)
-    {
-      attributableCounts = new Map<Int, Int>();
-      coveredAttributable = attributableCounts;
-    }
-    mutex.acquire();
+    lock.acquire();
     #if debug_log_expression
     Sys.println(findLogId(logId));
     #end
-    counts.set(logId, (counts.get(logId) ?? 0) + 1);
-    attributableCounts.set(logId, (attributableCounts.get(logId) ?? 0) + 1);
-    mutex.release();
+    covered.set(logId, (covered.get(logId) ?? 0) + 1);
+    coveredAttributable.set(logId, (coveredAttributable.get(logId) ?? 0) + 1);
+    lock.release();
+  }
+
+  /**
+   * @return current number of executions by id, other threads can continue logging while it's in use
+   */
+  public static function copyCovered():Map<Int, Int>
+  {
+    lock.acquire();
+    var result:Map<Int, Int> = covered.copy();
+    lock.release();
+    return result;
+  }
+
+  /**
+   * like `copyCovered`, but without everything that ran before the last `resetAttributable`
+   */
+  public static function copyAttributable():Map<Int, Int>
+  {
+    lock.acquire();
+    var result:Map<Int, Int> = coveredAttributable.copy();
+    lock.release();
+    return result;
+  }
+
+  public static function resetAttributable()
+  {
+    lock.acquire();
+    coveredAttributable.clear();
+    lock.release();
+  }
+
+  static function __init__()
+  {
+    lock = new Mutex();
+    covered = new Map<Int, Int>();
+    coveredAttributable = new Map<Int, Int>();
   }
 
   #if debug_log_expression
@@ -212,15 +233,9 @@ class CoverageContext
   }
   #end
 
-  public function calcStatistic(coveredData:Null<Map<Int, Int>>)
+  public function calcStatistic(coveredData:Map<Int, Int>)
   {
-    var coverageCallback = (id:Int) -> 0;
-
-    if (coveredData != null)
-    {
-      final coveredIds:Map<Int, Int> = coveredData;
-      coverageCallback = (id:Int) -> coveredIds.get(id) ?? 0;
-    }
+    var coverageCallback = (id:Int) -> coveredData.get(id) ?? 0;
 
     filesCovered = 0;
     packagesCovered = 0;

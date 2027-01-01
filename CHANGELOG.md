@@ -19,6 +19,7 @@
 - fixed profiler listing calls below functions that already ended with an exception, or with a `switch` that has no matching case
 - fixed profiler recording the exit of arrow functions before running them
 - fixed exception in profiler when a function exits that was not recorded on entry
+- fixed crashes and lost coverage data when other threads are running during a report or start with the first instrumented call
 - fixed coverage of files with absolute Windows paths getting assigned to made-up `SomeMacro` types
 - fixed endless loop in `ConsoleCoverageFileSummaryReporter` for files with paths starting with `./` or `../`
 - fixed exception in `ConsoleCoverageFileSummaryReporter` for files without a folder
