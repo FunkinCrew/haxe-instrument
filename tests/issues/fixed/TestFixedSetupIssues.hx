@@ -6,6 +6,8 @@ import issues.SetupTestCase;
 import sys.FileSystem;
 import utest.Assert;
 
+using Lambda;
+
 class TestFixedSetupIssues extends SetupTestCase
 {
   public function testAbsoluteReportPath()
@@ -49,5 +51,27 @@ class TestFixedSetupIssues extends SetupTestCase
     Assert.equals(0, result.exitCode, result.output);
     Assert.isTrue(FileSystem.exists(reportFile));
     Assert.isFalse(FileSystem.exists(buildFolder));
+  }
+
+  public function testFolderNotation()
+  {
+    for (folder in ["./tests/", ".\\\\tests\\\\issues", "."])
+    {
+      var result:ProgramResult = runWithFilters('[\'issues.testcases.SlowCall\'],[\'$folder\'],[]');
+      Assert.isTrue(result.lines.exists(line -> ~/^types +1\/1 /.match(line)), result.output);
+      Assert.isFalse(result.output.contains("has no effect"), result.output);
+    }
+  }
+
+  public function testFiltersWithoutEffect()
+  {
+    var result:ProgramResult = runWithFilters("['issues.testcases.SlowCall','issues.testcase.'],['tests','test/'],['js.Browser']");
+    Assert.equals(0, result.exitCode);
+    Assert.same(['"issues.testcase."', '"test/"'], [for (line in result.lines) if (line.contains("has no effect")) ~/^.*instrument: ("[^"]*").*$/.replace(line, "$1")]);
+  }
+
+  function runWithFilters(filters:String):ProgramResult
+  {
+    return ProgramRunner.run("SlowCall", ["--macro", 'instrument.Instrumentation.coverage($filters)', "-D", "coverage-console-summary-reporter"]);
   }
 }

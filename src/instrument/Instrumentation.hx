@@ -70,7 +70,7 @@ class Instrumentation
     }
     if (folders != null)
     {
-      includeFolderProfiling = readIncludesExcludes(folders);
+      includeFolderProfiling = readIncludesExcludes(folders).map(normalizeFolder);
     }
     if (excludes != null)
     {
@@ -118,7 +118,7 @@ class Instrumentation
     }
     if (folders != null)
     {
-      includeFolderCoverage = readIncludesExcludes(folders);
+      includeFolderCoverage = readIncludesExcludes(folders).map(normalizeFolder);
     }
     if (excludes != null)
     {
@@ -166,6 +166,19 @@ class Instrumentation
     return list;
   }
 
+  /**
+   * removes `./`, and replaces `\` because Haxe uses `/` for source files on all platforms
+   */
+  static function normalizeFolder(folder:String):String
+  {
+    var path:String = Path.normalize(folder);
+    if (path.length <= 0)
+    {
+      return ".";
+    }
+    return ~/[\/\\]$/.match(folder) ? Path.addTrailingSlash(path) : path;
+  }
+
   static function installMetadata()
   {
     Compiler.addGlobalMetadata("", "@:build(instrument.Instrumentation.instrumentFields())", true, true, false);
@@ -173,6 +186,7 @@ class Instrumentation
     Compiler.addGlobalMetadata("haxe.EntryPoint", "@:build(instrument.Instrumentation.eventLoopField('run'))", true, true, false);
     Compiler.addGlobalMetadata("sys.thread.Thread", "@:build(instrument.Instrumentation.eventLoopField('processEvents'))", true, true, false);
     coverageContext = new CoverageContext();
+    Context.onGenerate(warnUnusedFilters);
     #if (!instrument_quiet)
     Sys.print("Instrumenting ");
     #end
@@ -203,71 +217,67 @@ class Instrumentation
       return None;
     }
 
-    var includedProfiling:Bool = includePackProfiling.length == 0;
-    var includedCoverage:Bool = includePackCoverage.length == 0;
-    for (incl in includePackProfiling)
-    {
-      if (pack.startsWith(incl))
-      {
-        includedProfiling = true;
-        break;
-      }
-    }
-    for (incl in includePackCoverage)
-    {
-      if (pack.startsWith(incl))
-      {
-        includedCoverage = true;
-        break;
-      }
-    }
-
-    var includedLocationProfiling:Bool = includeFolderProfiling.length == 0;
-    var includedLocationCoverage:Bool = includeFolderCoverage.length == 0;
-    var folderLocation:String = location.file.toString();
-    for (folder in includeFolderProfiling)
-    {
-      if (folderLocation.startsWith(folder))
-      {
-        includedLocationProfiling = true;
-        break;
-      }
-    }
-    for (folder in includeFolderCoverage)
-    {
-      if (folderLocation.startsWith(folder))
-      {
-        includedLocationCoverage = true;
-        break;
-      }
-    }
-
+    var fileName:String = Path.normalize(location.file.toString());
     var newLevel:InstrumentationType = level;
-    if (excludedCoverage)
+    if (excludedCoverage || !isIncluded(pack, fileName, includePackCoverage, includeFolderCoverage))
     {
       newLevel = newLevel.remove(Coverage);
     }
-    if (excludedProfiling)
-    {
-      newLevel = newLevel.remove(Profiling);
-    }
-    if (!includedCoverage)
-    {
-      newLevel = newLevel.remove(Coverage);
-    }
-    if (!includedProfiling)
-    {
-      newLevel = newLevel.remove(Profiling);
-    }
-    if (!includedLocationCoverage)
-    {
-      newLevel = newLevel.remove(Coverage);
-    }
-    if (!includedLocationProfiling)
+    if (excludedProfiling || !isIncluded(pack, fileName, includePackProfiling, includeFolderProfiling))
     {
       newLevel = newLevel.remove(Profiling);
     }
     return newLevel;
+  }
+
+  static function isIncluded(typeName:String, fileName:String, packs:Array<String>, folders:Array<String>):Bool
+  {
+    return (packs.length <= 0 || packs.exists(pack -> typeName.startsWith(pack))) && (folders.length <= 0 || folders.exists(isInFolder.bind(fileName)));
+  }
+
+  static function isInFolder(fileName:String, folder:String):Bool
+  {
+    if (folder == ".")
+    {
+      return !Path.isAbsolute(fileName) && !fileName.startsWith("../");
+    }
+    return fileName.startsWith(folder);
+  }
+
+  /**
+   * misspelled includes and folders would lead to reports with missing data.
+   * excludes can be for types that only exist on other targets
+   */
+  static function warnUnusedFilters(types:Array<Type>)
+  {
+    var classes:Array<{name:String, fileName:String}> = [];
+    for (type in types)
+    {
+      switch (type)
+      {
+        case TInst(_.get() => cls, _) if (!cls.isExtern && !cls.isInterface):
+          classes.push({name: getFullTypeName(cls), fileName: Path.normalize(PositionTools.toLocation(cls.pos).file.toString())});
+        case _:
+      }
+    }
+
+    function warn(mode:String, packs:Array<String>, folders:Array<String>)
+    {
+      var unused:Array<String> = packs.filter(pack -> !classes.exists(cls -> isIncluded(cls.name, cls.fileName, [pack], folders)));
+      unused = unused.concat(folders.filter(folder -> !classes.exists(cls -> isIncluded(cls.name, cls.fileName, packs, [folder]))));
+      for (filter in unused)
+      {
+        Context.warning('instrument: "$filter" has no effect on $mode, no compiled class matches it together with the other filters', Context.currentPos());
+      }
+    }
+    if (level != Profiling)
+    {
+      warn("coverage", includePackCoverage, includeFolderCoverage);
+    }
+    if (level != Coverage)
+    {
+      warn("profiling", includePackProfiling, includeFolderProfiling);
+    }
   }
 
   static function filterTypeMeta(meta:MetaAccess, type:InstrumentationType):InstrumentationType
@@ -399,26 +409,27 @@ class Instrumentation
     }
   }
 
-  static function makeInstrumentContext(type:ClassType):InstrumentationContext
+  static function getPackage(type:ClassType):String
   {
     var packParts:Array<String> = type.pack.copy();
     if (type.isPrivate)
     {
       packParts.pop();
     }
-    var pack:String = packParts.join(".");
+    return packParts.join(".");
+  }
 
-    var fullTypeName:String = if (packParts.length <= 0)
-    {
-      type.name;
-    }
-    else
-    {
-      pack + '.${type.name}';
-    };
+  static function getFullTypeName(type:ClassType):String
+  {
+    var pack:String = getPackage(type);
+    return pack.length <= 0 ? type.name : '$pack.${type.name}';
+  }
 
+  static function makeInstrumentContext(type:ClassType):InstrumentationContext
+  {
+    var pack:String = getPackage(type);
     var location:Location = PositionTools.toLocation(type.pos);
-    var typeLevel:InstrumentationType = filterType(fullTypeName, location);
+    var typeLevel:InstrumentationType = filterType(getFullTypeName(type), location);
     typeLevel = filterTypeMeta(type.meta, typeLevel);
 
     var typeInfo:TypeInfo = new TypeInfo(

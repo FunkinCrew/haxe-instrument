@@ -26,6 +26,8 @@ requires Haxe 4.3.0 or higher
 
 instead of passing an array each parameter will also take a filename pointing to a file containing package, type, field or folder names, allowing you to shorten the macro call. files should contain one entry per line with a `\n` as line break. there is no difference in behaviour between passing an array or using files for configuration.
 
+you get a warning for include packages and folders that don't match any compiled class.
+
 make sure you include your source folder(s), otherwise you will only see coverage stats of types touched during run.
 
 coverage instrumentation runs independently of a test framework. so you can create a coverage report from a "normal" run of your code if you like.  
@@ -204,6 +206,8 @@ includes line coverage for each file.
 - exclude packages - array of packages, types and fields to ignore, e.g. because they are for a different target. again using `StringTools.startsWith` to match fully qualified type name ("`package name`.`type name`") and field names ("`package name`.`type name`.`field name`") against list.
 
 instead of passing an array each parameter will also take a filename pointing to a file containing package, type, field or folder names, allowing you to shorten the macro call. files should contain one entry per line with a `\n` as line break. there is no difference in behaviour between passing an array or using files for configuration.
+
+you get a warning for include packages and folders that don't match any compiled class.
 
 profiling was written with multithreading in mind, but's currently untested
 
