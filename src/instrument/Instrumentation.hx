@@ -169,7 +169,8 @@ class Instrumentation
   {
     Compiler.addGlobalMetadata("", "@:build(instrument.Instrumentation.instrumentFields())", true, true, false);
     Compiler.addGlobalMetadata("Sys", "@:build(instrument.Instrumentation.sysExitField())", true, true, false);
-    Compiler.addGlobalMetadata("haxe.EntryPoint", "@:build(instrument.Instrumentation.entrypointRunField())", true, true, false);
+    Compiler.addGlobalMetadata("haxe.EntryPoint", "@:build(instrument.Instrumentation.eventLoopField('run'))", true, true, false);
+    Compiler.addGlobalMetadata("sys.thread.Thread", "@:build(instrument.Instrumentation.eventLoopField('processEvents'))", true, true, false);
     coverageContext = new CoverageContext();
     #if (!instrument_quiet)
     Sys.print("Instrumenting ");
@@ -674,7 +675,8 @@ class Instrumentation
           }),
           pos: expr.pos
         };
-        exprs = [reportAfter(macro @:pos(expr.pos) ($body)())];
+        var report:Expr = macro @:pos(expr.pos) InstrumentRuntime.InstrumentControl.endMain(cast $v{instrument.Instrumentation.level});
+        exprs = [reportAfter(macro @:pos(expr.pos) ($body)(), report)];
       }
       else
       {
@@ -690,9 +692,8 @@ class Instrumentation
   /**
    * @return runs an expression and creates reports afterwards, even if it ends with an exception
    */
-  static function reportAfter(expr:Expr):Expr
+  static function reportAfter(expr:Expr, report:Expr):Expr
   {
-    var report:Expr = macro @:pos(expr.pos) InstrumentRuntime.InstrumentControl.endInstrumentation(cast $v{instrument.Instrumentation.level});
     return macro @:pos(expr.pos)
     {
       try
@@ -1895,55 +1896,30 @@ class Instrumentation
     }
   }
 
-  static function entrypointRunField():Null<Array<Field>>
+  /**
+   * `main` ends before timers and other events run, so reports have to be created again when a function that runs all of them returns.
+   *
+   * @param name name of the function in the current type
+   */
+  static function eventLoopField(name:String):Null<Array<Field>>
   {
-    if (Context.defined(DISPLAY))
-    {
-      return null;
-    }
-    var ref:Ref<ClassType> = Context.getLocalClass();
-    if (ref == null)
-    {
-      return null;
-    }
-    var cls:ClassType = ref.get();
-    if (cls.isInterface || cls.name == null)
+    // does not wait for events on JS
+    if (Context.defined(DISPLAY) || !Context.defined("sys") || Context.defined("js"))
     {
       return null;
     }
     var fields:Array<Field> = Context.getBuildFields();
     for (field in fields)
     {
-      switch (field.name)
+      switch (field.kind)
       {
-        case "run":
-          hookEntrypointRun(field);
+        case FFun(f) if (field.name == name && f.expr != null):
+          var report:Expr = macro InstrumentRuntime.InstrumentControl.updateReports(cast $v{instrument.Instrumentation.level});
+          f.expr = reportAfter(f.expr, report);
         case _:
       }
     }
     return fields;
-  }
-
-  static function hookEntrypointRun(field:Field)
-  {
-    var endProfiler:Expr = macro InstrumentRuntime.InstrumentControl.endInstrumentation(cast $v{instrument.Instrumentation.level});
-
-    switch (field.kind)
-    {
-      case FVar(t, e):
-      case FFun(f):
-        if (f.expr == null)
-        {
-          return;
-        }
-        switch (f.expr.expr)
-        {
-          case EBlock(exprs):
-            exprs.push(endProfiler);
-          case _:
-        }
-      case FProp(get, set, t, e):
-    }
   }
 
   static function isVoidType(type:Type):Bool
@@ -2069,6 +2045,34 @@ class Instrumentation
   macro public static function workspaceFolder():ExprOf<String>
   {
     return macro $v{Sys.getCwd()};
+  }
+
+  /**
+   * creates reports at the end of `main`
+   */
+  @:noCompletion
+  public static function endMain(instrumentLevel:InstrumentationType)
+  {
+    endInstrumentation(instrumentLevel);
+    #if nodejs
+    js.Syntax.code("process.on('exit', {0})", () -> updateReports(instrumentLevel));
+    #end
+  }
+
+  /**
+   * creates reports again, if instrumented code was running since the last ones
+   */
+  @:noCompletion
+  public static function updateReports(instrumentLevel:InstrumentationType)
+  {
+    if (instrument.profiler.Profiler.hasNewData)
+    {
+      endInstrumentation(InstrumentationType.remove(instrumentLevel, Coverage));
+    }
+    if (instrument.coverage.CoverageContext.hasNewData)
+    {
+      endInstrumentation(InstrumentationType.remove(instrumentLevel, Profiling));
+    }
   }
 
   public static function endInstrumentation(instrumentLevel:InstrumentationType)

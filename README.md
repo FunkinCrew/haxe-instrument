@@ -316,6 +316,8 @@ instrument.profiler.Profiler.endProfiler(); // when profiling
 #end
 ```
 
+if instrumented code runs in timers or events after the end of `main`, then instrument creates all reports again once they are done. that does not work in browsers, because they never end a program: add a call to one of the functions above at a point where you want to have a report.
+
 you can invoke end instrumentation functions multiple times, results should include all data since start of application up to your end instrumentation call. file based reporters will overwrite their files with latest results.
 
 ## exclude types or fields from instrumentation

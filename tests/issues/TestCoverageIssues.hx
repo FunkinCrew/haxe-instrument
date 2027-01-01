@@ -30,13 +30,6 @@ class TestCoverageIssues extends CoverageTestCase
     Assert.notContains('${ProgramRunner.lineOf("ExitArguments", "exit code")}: field exitCode not covered', missing);
   }
 
-  public function testCodeRunningAfterMain()
-  {
-    var missing:Array<String> = ProgramRunner.getMissingCoverage("AfterMain");
-    Assert.contains('${ProgramRunner.lineOf("AfterMain", "unused")}: field unused not covered', missing);
-    Assert.notContains('${ProgramRunner.lineOf("AfterMain", "timer")}: field onTimer not covered', missing);
-  }
-
   public function testOnlyProgramEntryPointReports()
   {
     var result:ProgramResult = runWithSummary("OtherMainFunction");

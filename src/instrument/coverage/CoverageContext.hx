@@ -8,6 +8,11 @@ class CoverageContext
 {
   static var id:Int = 0;
 
+  /**
+   * `true` if something was logged since the last report
+   */
+  public static var hasNewData:Bool = false;
+
   // __init__ assigns the fields below before any instrumented code can run, which the null safety checker cannot see.
   // creating them with the first logged expression instead lets threads overwrite each other's
   @:nullSafety(Off) static var lock:Mutex;
@@ -170,6 +175,7 @@ class CoverageContext
     #if debug_log_expression
     Sys.println(findLogId(logId));
     #end
+    hasNewData = true;
     covered.set(logId, (covered.get(logId) ?? 0) + 1);
     coveredAttributable.set(logId, (coveredAttributable.get(logId) ?? 0) + 1);
     lock.release();

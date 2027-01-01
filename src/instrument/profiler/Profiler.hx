@@ -18,6 +18,11 @@ class Profiler
 {
   static var profilerId:Null<Int>;
 
+  /**
+   * `true` if a function was called since the last report
+   */
+  public static var hasNewData(default, null):Bool = false;
+
   // __init__ assigns the fields below before any instrumented code can run, which the null safety checker cannot see.
   // initializing them here instead would run too late for code called from static initializers of other types.
   @:nullSafety(Off) static var lock:Mutex;
@@ -67,6 +72,7 @@ class Profiler
     }
     context.itsMe = true;
     lock.acquire();
+    hasNewData = true;
     var newId:Int = nextId();
     var data:CallData = {
       id: newId,
@@ -198,6 +204,7 @@ class Profiler
     context.itsMe = true;
     // other threads have to wait until the report is complete
     lock.acquire();
+    hasNewData = false;
     try
     {
       reportAll();

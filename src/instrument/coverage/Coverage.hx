@@ -68,6 +68,7 @@ class Coverage
   public static function endCoverage()
   {
     #if instrument_coverage
+    CoverageContext.hasNewData = false;
     var reporters:Array<ICoverageReporter> = [];
 
     #if coverage_console_missing_reporter

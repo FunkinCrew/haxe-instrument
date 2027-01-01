@@ -43,6 +43,7 @@
 - fixed profiling breaking compilation of functions without a return type hint that return an untyped `cast` and the result of a `Void` function
 - fixed missing reports when `main` ends with an uncaught exception
 - fixed missing reports on HashLink and the interpreter when code without instrumentation calls `Sys.exit`
+- fixed reports missing everything that runs in timers and events after the end of `main`, on HTML5 you still have to end coverage or profiling yourself
 - fixed comparisons with `null` calling overloaded `==` and `!=` operators of abstracts
 
 ## version 1.4.0 (2025-01-22)

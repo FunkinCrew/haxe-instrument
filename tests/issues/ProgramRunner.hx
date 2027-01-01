@@ -59,14 +59,23 @@ class ProgramRunner
   }
 
   /**
-   * @return items without any coverage after running a program, e.g. `12: branch not covered`
+   * @return items without any coverage in the last report of a program, e.g. `12: branch not covered`
    */
   public static function getMissingCoverage(testcase:String, ?pos:PosInfos):Array<String>
   {
     var result:ProgramResult = run(testcase, instrument("coverage", testcase).concat(["-D", "coverage-console-missing-reporter"]));
-    Assert.stringContains("== missing coverage ==", result.output, null, pos);
+    return findMissingCoverage(result, testcase, pos);
+  }
+
+  /**
+   * programs create another report if instrumented code runs after the end of `main`, the last one is complete
+   */
+  public static function findMissingCoverage(result:ProgramResult, testcase:String, ?pos:PosInfos):Array<String>
+  {
+    var title:Int = result.lines.lastIndexOf("== missing coverage ==");
+    Assert.isTrue(title >= 0, result.output, pos);
     var prefix:String = '${sourceFile(testcase)}:';
-    return [for (line in result.lines) if (line.startsWith(prefix)) line.substr(prefix.length)];
+    return [for (line in result.lines.slice(title)) if (line.startsWith(prefix)) line.substr(prefix.length)];
   }
 
   /**

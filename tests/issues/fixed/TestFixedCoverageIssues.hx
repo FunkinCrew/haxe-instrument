@@ -26,4 +26,31 @@ class TestFixedCoverageIssues extends CoverageTestCase
   {
     Assert.stringContains(CoverageTestCase.SUMMARY_TITLE, runWithSummary("ExitInOtherCode").output);
   }
+
+  public function testCodeRunningAfterMain()
+  {
+    var missing:Array<String> = ProgramRunner.getMissingCoverage("AfterMain");
+    Assert.contains('${ProgramRunner.lineOf("AfterMain", "unused")}: field unused not covered', missing);
+    Assert.notContains('${ProgramRunner.lineOf("AfterMain", "timer")}: field onTimer not covered', missing);
+  }
+
+  public function testCodeRunningAfterMainOnNode()
+  {
+    var testcase:String = "AfterMain";
+    var fileName:String = '${ProgramRunner.OUTPUT_FOLDER}/$testcase.js';
+    var build:ProgramResult = ProgramRunner.compile(ProgramRunner.instrument("coverage", testcase).concat([
+      "-lib",
+      "hxnodejs",
+      "-D",
+      "coverage-console-missing-reporter",
+      "-main",
+      '${ProgramRunner.PACKAGE}.$testcase',
+      "-js",
+      fileName
+    ]));
+    Assert.equals(0, build.exitCode, build.output);
+
+    var missing:Array<String> = ProgramRunner.findMissingCoverage(ProgramRunner.execute(["node", fileName]), testcase);
+    Assert.same(['${ProgramRunner.lineOf(testcase, "unused")}: field unused not covered'], missing);
+  }
 }
