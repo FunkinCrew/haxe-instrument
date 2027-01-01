@@ -12,6 +12,7 @@
 - fixed profiling breaking compilation of `return` expressions that rely on the return type or call a `Void` function, and of arrow functions used as `Void` callbacks, see [#24](https://github.com/AlexHaxe/haxe-instrument/issues/24)
 - fixed coverage breaking compilation of map comprehensions, some uses of `??`, and comparison operators that don't return a `Bool`
 - fixed variables of nested blocks replacing variables with the same name outside of them
+- fixed compile errors in functions that end with an endless loop
 - fixed compile errors in code using the name `instrument`, and null safety errors in abstracts
 - fixed coverage adding `null` elements to array comprehensions, and calling overloaded operators for comparisons with `null`
 - fixed coverage ignoring code in ternary branches and on the right side of `??`, and counting `macro` functions as not covered

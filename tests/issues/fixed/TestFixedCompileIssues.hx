@@ -31,4 +31,9 @@ class TestFixedCompileIssues extends CompileTestCase
   {
     assertSameBehavior("NestedScopes", ["coverage", "profiling"]);
   }
+
+  public function testEndlessLoops()
+  {
+    assertSameBehavior("EndlessLoops", ["coverage", "profiling"]);
+  }
 }

@@ -967,6 +967,11 @@ class Instrumentation
     }
   }
 
+  static function isTrueLiteral(expr:Expr):Bool
+  {
+    return expr.expr.match(EConst(CIdent("true")));
+  }
+
   static function isNullLiteral(expr:Expr):Bool
   {
     return expr.expr.match(EConst(CIdent("null")));
@@ -1215,10 +1220,15 @@ class Instrumentation
 
   static function coverWhileCondition(cond:Expr, bodyExpr:Expr, normalWhile:Bool, branchesInfo:BranchesInfo):Expr
   {
+    // has to stay a literal, because Haxe needs to know that code after the loop can't be reached
+    var isEndless:Bool = isTrueLiteral(cond);
     switch (context.level)
     {
       case None | Profiling:
-        cond = instrumentExpr(ensureBlockExpr(cond));
+        if (!isEndless)
+        {
+          cond = instrumentExpr(ensureBlockExpr(cond));
+        }
         bodyExpr = instrumentExpr(ensureBlockExpr(bodyExpr));
         return {
           expr: EWhile(cond, bodyExpr, normalWhile),
@@ -1234,6 +1244,19 @@ class Instrumentation
     branchesInfo.addBranch(branchFalse);
 
     bodyExpr = instrumentExpr(ensureBlockExpr(bodyExpr));
+    if (isEndless)
+    {
+      return {
+        expr: EWhile(cond, {
+          expr: EBlock([
+            logExpression(cond),
+            macro InstrumentRuntime.InstrumentCoverage.logBranch($v{branchTrue.id})
+          ].concat(exprsFromBlock(bodyExpr))),
+          pos: bodyExpr.pos
+        }, normalWhile),
+        pos: cond.pos
+      };
+    }
 
     var varExpr:Expr = {
       expr: EVars([{
@@ -1552,6 +1575,9 @@ class Instrumentation
           result = result && hasAllReturns(c.expr, isInline);
         }
         result;
+      case EWhile(econd, e, _):
+        // only ends with a `return`, `throw` or `break`
+        isTrueLiteral(econd) && !containsBreak(e);
       case EUntyped(e):
         hasAllReturns(e, isInline);
       case EReturn(e):
@@ -1579,6 +1605,24 @@ class Instrumentation
       case _:
         var result:Bool = false;
         expr.iter(e -> result = result || containsReturn(e));
+        result;
+    }
+  }
+
+  /**
+   * @return `true` if there is a `break` inside of a loop's body that ends this loop
+   */
+  static function containsBreak(expr:Expr):Bool
+  {
+    return switch (expr.expr)
+    {
+      case EBreak:
+        true;
+      case EWhile(_, _, _) | EFor(_, _) | EFunction(_, _):
+        false;
+      case _:
+        var result:Bool = false;
+        expr.iter(e -> result = result || containsBreak(e));
         result;
     }
   }
