@@ -105,4 +105,20 @@ class TestFixedReporterIssues extends ReporterTestCase
     var report:{coverage:DynamicAccess<Any>} = Json.parse(reporter.text);
     Assert.same([file], report.coverage.keys());
   }
+
+  public function testLcovFunctionNamesAreUnique()
+  {
+    var names:Array<String> = [for (record in lcovRecords(getLcov("LcovRecords"), "FN")) record.substr(record.indexOf(",") + 1)];
+    Assert.equals(4, names.length);
+    for (index => name in names)
+    {
+      Assert.equals(index, names.indexOf(name), 'more than one function is named $name');
+    }
+  }
+
+  public function testLcovListsAllBranches()
+  {
+    var lcov:String = getLcov("LcovRecords");
+    Assert.equals(lcovRecords(lcov, "BRF")[0], '${lcovRecords(lcov, "BRDA").length}');
+  }
 }

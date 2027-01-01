@@ -35,6 +35,7 @@
 - fixed invalid percentages in coverage reports without data or with more than 200000 items
 - fixed invalid times in D3 flame graphs of long sessions
 - fixed invalid JSON in Codecov reports for paths with backslashes
+- fixed LCOV reports listing only one branch per line, and using the same name for functions of different types
 - fixed comparisons with `null` calling overloaded `==` and `!=` operators of abstracts
 
 ## version 1.4.0 (2025-01-22)

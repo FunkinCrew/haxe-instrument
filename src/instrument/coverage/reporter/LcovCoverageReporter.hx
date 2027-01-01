@@ -48,7 +48,7 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
     {
       for (field in type.fields)
       {
-        text.add(makeLine("FN", '${field.startLine},${field.name}'));
+        text.add(makeLine("FN", '${field.startLine},${type.name}.${field.name}'));
       }
     }
     text.add("\n");
@@ -57,7 +57,7 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
     {
       for (field in type.fields)
       {
-        text.add(makeLine("FNDA", '${field.count},${field.name}'));
+        text.add(makeLine("FNDA", '${field.count},${type.name}.${field.name}'));
       }
     }
 
@@ -113,9 +113,7 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
   function makeBranchCoverage(types:Array<TypeInfo>):String
   {
     var text:StringBuf = new StringBuf();
-    var lineCov:Map<Int,
-      {block:Int, branch:Int, count:Int}> = new Map<Int,
-        {block:Int, branch:Int, count:Int}>();
+    var records:Array<{line:Int, text:String}> = [];
     for (type in types)
     {
       final fileName = type.location.locationFileName();
@@ -130,35 +128,19 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
           }
           for (branch in branches.branches)
           {
-            var cov:
-              {block:Int, branch:Int, count:Int} = {
-                block: branches.id,
-                branch: branch.id,
-                count: branch.count
-              };
-            var oldCov:Null<{block:Int, branch:Int, count:Int}> = lineCov.get(branch.startLine);
-            if (oldCov == null || oldCov.count > cov.count)
-            {
-              lineCov.set(branch.startLine, cov);
-            }
+            var count:String = branch.isCovered() ? '${branch.count}' : "-";
+            records.push({
+              line: branch.startLine,
+              text: makeLine("BRDA", '${branch.startLine},${branches.id},${branch.id},$count')
+            });
           }
         }
       }
     }
-    var lines:Array<Int> = [for (line => _ in lineCov) line];
-    lines.sort((a, b) -> (a < b) ? -1 : 1);
-    for (line in lines)
+    records.sort((a, b) -> a.line - b.line);
+    for (record in records)
     {
-      var cov:
-        {block:Int, branch:Int, count:Int} = lineCov.get(line) ?? throw 'no branch coverage for line $line';
-      if (cov.count <= 0)
-      {
-        text.add(makeLine("BRDA", '${line},${cov.block},${cov.branch},-'));
-      }
-      else
-      {
-        text.add(makeLine("BRDA", '${line},${cov.block},${cov.branch},${cov.count}'));
-      }
+      text.add(record.text);
     }
     return text.toString();
   }
