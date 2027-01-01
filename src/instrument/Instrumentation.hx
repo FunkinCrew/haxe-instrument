@@ -622,13 +622,13 @@ class Instrumentation
     }
     if (withCoverage)
     {
-      var covExpr:Expr = macro instrument.coverage.CoverageContext.logExpression($v{context.fieldInfo.id});
+      var covExpr:Expr = macro InstrumentRuntime.InstrumentCoverage.logExpression($v{context.fieldInfo.id});
       exprs.unshift(covExpr);
     }
     if (withProfiler)
     {
-      var exit:Expr = macro instrument.profiler.Profiler.exitFunction(__profiler__id__);
-      var entry:Expr = macro var __profiler__id__:Int = instrument.profiler.Profiler.enterFunction(
+      var exit:Expr = macro InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
+      var entry:Expr = macro var __profiler__id__:Int = InstrumentRuntime.InstrumentProfiler.enterFunction(
         $v{location.locationToString()},
         $v{context.className},
         $v{context.fieldName},
@@ -662,7 +662,7 @@ class Instrumentation
         };
         exprs = [macro ($body)()];
       }
-      exprs.push(macro instrument.Instrumentation.endInstrumentation(cast $v{instrument.Instrumentation.level}));
+      exprs.push(macro InstrumentRuntime.InstrumentControl.endInstrumentation(cast $v{instrument.Instrumentation.level}));
     }
     return {
       expr: EBlock(exprs),
@@ -969,7 +969,7 @@ class Instrumentation
       case None | Coverage:
       case Profiling | Both:
         var location:Location = PositionTools.toLocation(expr.pos);
-        var entry:Expr = macro var __profiler__id__:Int = instrument.profiler.Profiler.enterFunction(
+        var entry:Expr = macro var __profiler__id__:Int = InstrumentRuntime.InstrumentProfiler.enterFunction(
           $v{location.locationToString()},
           $v{context.className},
           $v{name},
@@ -978,7 +978,7 @@ class Instrumentation
         exprs.unshift(relocateExpr(entry, expr.pos));
         if (!allReturn)
         {
-          var exit:Expr = macro instrument.profiler.Profiler.exitFunction(__profiler__id__);
+          var exit:Expr = macro InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
           exprs.push(relocateExpr(exit, expr.pos));
         }
     }
@@ -1009,7 +1009,7 @@ class Instrumentation
       var fieldInfo = coverageContext.findFieldInfo(location.file.toString(), location.range.start.line, location.range.end.line);
       fieldInfo.addExpression(expressionInfo);
     }
-    return relocateExpr(macro instrument.coverage.CoverageContext.logExpression($v{expressionInfo.id}), expr.pos);
+    return relocateExpr(macro InstrumentRuntime.InstrumentCoverage.logExpression($v{expressionInfo.id}), expr.pos);
   }
 
   static function makeBlock(expr:Expr):Expr
@@ -1109,7 +1109,7 @@ class Instrumentation
       new BranchInfo(coverageContext.nextId(), location.locationToString(), location.range.start.line, location.range.start.line);
     }
     branchesInfo.addBranch(branchInfo);
-    var covExpr:Expr = macro instrument.coverage.CoverageContext.logBranch($v{branchInfo.id});
+    var covExpr:Expr = macro InstrumentRuntime.InstrumentCoverage.logBranch($v{branchInfo.id});
 
     if (expr == null)
     {
@@ -1152,9 +1152,9 @@ class Instrumentation
       pos: expr.pos
     };
     var trueExpr:Expr = macro
-      {instrument.coverage.CoverageContext.logBranch($v{branchTrue.id}); _instrumentValue;}
+      {InstrumentRuntime.InstrumentCoverage.logBranch($v{branchTrue.id}); _instrumentValue;}
     var falseExpr:Expr = macro
-      {instrument.coverage.CoverageContext.logBranch($v{branchFalse.id}); cast false;}
+      {InstrumentRuntime.InstrumentCoverage.logBranch($v{branchFalse.id}); cast false;}
 
     var ifExpr:Expr = {
       expr: EIf(macro cast _instrumentValue, trueExpr, falseExpr),
@@ -1198,14 +1198,14 @@ class Instrumentation
     };
     var trueExpr:Expr = {
       expr: EBlock([
-        macro instrument.coverage.CoverageContext.logBranch($v{branchTrue.id}),
+        macro InstrumentRuntime.InstrumentCoverage.logBranch($v{branchTrue.id}),
         macro true
       ]),
       pos: cond.pos
     }
     var falseExpr:Expr = {
       expr: EBlock([
-        macro instrument.coverage.CoverageContext.logBranch($v{branchFalse.id}),
+        macro InstrumentRuntime.InstrumentCoverage.logBranch($v{branchFalse.id}),
         macro false
       ]),
       pos: cond.pos
@@ -1281,13 +1281,13 @@ class Instrumentation
     };
     var trueExpr:Expr = {
       expr: EBlock(addExprOrBlock(ifExpr, [
-        macro instrument.coverage.CoverageContext.logBranch($v{branchTrue.id}),
+        macro InstrumentRuntime.InstrumentCoverage.logBranch($v{branchTrue.id}),
         logExpression(ifExpr)
       ])),
       pos: ifExpr.pos
     };
     var exprs:Array<Expr> = [varExpr];
-    var falseExprs:Array<Expr> = [macro instrument.coverage.CoverageContext.logBranch($v{branchFalse.id})];
+    var falseExprs:Array<Expr> = [macro InstrumentRuntime.InstrumentCoverage.logBranch($v{branchFalse.id})];
     var falseExpr:Null<Expr> = null;
     if (elseExpr == null)
     {
@@ -1361,14 +1361,14 @@ class Instrumentation
     };
     var trueExpr:Expr = {
       expr: EBlock([
-        macro instrument.coverage.CoverageContext.logBranch($v{branchTrue.id}),
+        macro InstrumentRuntime.InstrumentCoverage.logBranch($v{branchTrue.id}),
         instrumentExpr(ifExpr)
       ]),
       pos: ifExpr.pos
     }
     var falseExpr:Expr = {
       expr: EBlock([
-        macro instrument.coverage.CoverageContext.logBranch($v{branchFalse.id}),
+        macro InstrumentRuntime.InstrumentCoverage.logBranch($v{branchFalse.id}),
         instrumentExpr(elseExpr)
       ]),
       pos: elseExpr.pos
@@ -1400,9 +1400,9 @@ class Instrumentation
     branchesInfo.addBranch(branchFalse);
 
     var trueExpr:Expr = macro
-      {instrument.coverage.CoverageContext.logBranch($v{branchTrue.id}); true;}
+      {InstrumentRuntime.InstrumentCoverage.logBranch($v{branchTrue.id}); true;}
     var falseExpr:Expr = macro
-      {instrument.coverage.CoverageContext.logBranch($v{branchFalse.id}); false;}
+      {InstrumentRuntime.InstrumentCoverage.logBranch($v{branchFalse.id}); false;}
 
     return {
       expr: EIf(expr, trueExpr, falseExpr),
@@ -1438,7 +1438,7 @@ class Instrumentation
 
     // both sides have to keep their types, comparing the left side with `null` here would not compile for types that can't be `null`
     var loggedLeft:Expr = {
-      expr: ECall(relocateExpr(macro instrument.coverage.CoverageContext.logNotNull, exprLeft.pos), [
+      expr: ECall(relocateExpr(macro InstrumentRuntime.InstrumentCoverage.logNotNull, exprLeft.pos), [
         macro $v{branchTrue.id},
         instrumentExpr(ensureBlockExpr(exprLeft))
       ]),
@@ -1446,7 +1446,7 @@ class Instrumentation
     };
     var loggedRight:Expr = {
       expr: EBlock([
-        macro instrument.coverage.CoverageContext.logBranch($v{branchFalse.id}),
+        macro InstrumentRuntime.InstrumentCoverage.logBranch($v{branchFalse.id}),
         logExpression(exprRight),
         instrumentExpr(exprRight)
       ]),
@@ -1574,7 +1574,7 @@ class Instrumentation
     {
       return relocateExpr(macro
         {
-          instrument.profiler.Profiler.exitFunction(__profiler__id__);
+          InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
           return;
         }, Context.currentPos());
     }
@@ -1584,7 +1584,7 @@ class Instrumentation
         return relocateExpr(macro
           {
             var result = (${instrumentExpr(e)});
-            instrument.profiler.Profiler.exitFunction(__profiler__id__);
+            InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
             @:implicitReturn return throw result;
           }, expr.pos);
       case _:
@@ -1604,7 +1604,7 @@ class Instrumentation
       return relocateExpr(macro
         {
           ${instrumentExpr(expr)};
-          instrument.profiler.Profiler.exitFunction(__profiler__id__);
+          InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
           return;
         }, expr.pos);
     }
@@ -1613,7 +1613,7 @@ class Instrumentation
     return relocateExpr(macro
       {
         var result:$returnType = (${instrumentExpr(expr)});
-        instrument.profiler.Profiler.exitFunction(__profiler__id__);
+        InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
         return (result);
       }, expr.pos);
   }
@@ -1630,7 +1630,7 @@ class Instrumentation
     value = instrumentExpr(value);
     if (!hasBlockBody)
     {
-      return macro @:pos(value.pos) instrument.Instrumentation.exitAfter(__profiler__id__, $v{maybeVoid}, $value);
+      return macro @:pos(value.pos) InstrumentRuntime.InstrumentControl.exitAfter(__profiler__id__, $v{maybeVoid}, $value);
     }
 
     // body of an arrow function, only its last expression is a value
@@ -1640,9 +1640,9 @@ class Instrumentation
     {
       case EReturn(_) | EThrow(_):
       case EVars(_) | EFor(_, _) | EWhile(_, _, _) | EIf(_, _, null):
-        exprs.push(macro @:pos(last.pos) instrument.profiler.Profiler.exitFunction(__profiler__id__));
+        exprs.push(macro @:pos(last.pos) InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__));
       case _:
-        exprs[exprs.length - 1] = macro @:pos(last.pos) instrument.Instrumentation.exitAfter(__profiler__id__, $v{maybeVoid}, $last);
+        exprs[exprs.length - 1] = macro @:pos(last.pos) InstrumentRuntime.InstrumentControl.exitAfter(__profiler__id__, $v{maybeVoid}, $last);
     }
     return {
       expr: EBlock(exprs),
@@ -1719,12 +1719,12 @@ class Instrumentation
     var exprs:Array<Expr> = exprsFromBlock(expr);
     if (branch != null)
     {
-      exprs.unshift(macro instrument.coverage.CoverageContext.logBranch($v{branch.id}));
+      exprs.unshift(macro InstrumentRuntime.InstrumentCoverage.logBranch($v{branch.id}));
     }
     switch (context.level)
     {
       case Profiling | Both:
-        exprs.unshift(macro instrument.profiler.Profiler.cancelExitFunction(__profiler__id__));
+        exprs.unshift(macro InstrumentRuntime.InstrumentProfiler.cancelExitFunction(__profiler__id__));
       case _:
     }
     return {
@@ -1749,7 +1749,7 @@ class Instrumentation
     return relocateExpr(macro
       {
         var result = (${instrumentExpr(expr)});
-        instrument.profiler.Profiler.exitFunction(__profiler__id__);
+        InstrumentRuntime.InstrumentProfiler.exitFunction(__profiler__id__);
         throw result;
       }, expr.pos);
   }
@@ -1758,7 +1758,7 @@ class Instrumentation
   {
     return (macro
       {
-        instrument.Instrumentation.endInstrumentation(cast $v{instrument.Instrumentation.level});
+        InstrumentRuntime.InstrumentControl.endInstrumentation(cast $v{instrument.Instrumentation.level});
         Sys.exit(${expr});
       });
   }
@@ -1794,7 +1794,7 @@ class Instrumentation
 
   static function hookExit(field:Field)
   {
-    var endProfiler:Expr = macro instrument.Instrumentation.endInstrumentation(cast $v{instrument.Instrumentation.level});
+    var endProfiler:Expr = macro InstrumentRuntime.InstrumentControl.endInstrumentation(cast $v{instrument.Instrumentation.level});
 
     switch (field.kind)
     {
@@ -1845,7 +1845,7 @@ class Instrumentation
 
   static function hookEntrypointRun(field:Field)
   {
-    var endProfiler:Expr = macro instrument.Instrumentation.endInstrumentation(cast $v{instrument.Instrumentation.level});
+    var endProfiler:Expr = macro InstrumentRuntime.InstrumentControl.endInstrumentation(cast $v{instrument.Instrumentation.level});
 
     switch (field.kind)
     {
@@ -1922,7 +1922,7 @@ class Instrumentation
   @:noCompletion
   macro public static function exitAfter(profilerId:ExprOf<Int>, maybeVoid:Bool, value:Expr):Expr
   {
-    var exit:Expr = macro @:pos(value.pos) instrument.profiler.Profiler.exitFunction($profilerId);
+    var exit:Expr = macro @:pos(value.pos) InstrumentRuntime.InstrumentProfiler.exitFunction($profilerId);
     var expected:Null<Type> = Context.getExpectedType();
     // there is no expected type when nothing uses the value, e.g. in a callback without a return value
     var isStatement:Bool = expected == null || isVoidType(expected);

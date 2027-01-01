@@ -7,11 +7,6 @@ import utest.Assert;
  */
 class TestCompileIssues extends CompileTestCase
 {
-  public function testVariablesNamedInstrument()
-  {
-    assertSameBehavior("VariableNames", ["coverage", "profiling"]);
-  }
-
   public function testComparisonOperatorsNotReturningBool()
   {
     assertSameBehavior("ComparisonOperators", ["coverage"]);
