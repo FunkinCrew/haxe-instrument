@@ -5,6 +5,7 @@ import coverage.TestFileSummary;
 import issues.fixed.TestFixedCompileIssues;
 import issues.fixed.TestFixedCoverageIssues;
 import issues.fixed.TestFixedProfilerIssues;
+import issues.fixed.TestFixedReporterIssues;
 import profiler.TestProfiler;
 import utest.ITest;
 import utest.Runner;
@@ -20,7 +21,8 @@ class TestMain
       TestProfiler.new,
       TestFixedProfilerIssues.new,
       TestFixedCompileIssues.new,
-      TestFixedCoverageIssues.new
+      TestFixedCoverageIssues.new,
+      TestFixedReporterIssues.new
     ];
     final runner:Runner = new Runner();
     runner.onComplete.add(_ ->

@@ -1,45 +1,37 @@
 package instrument.coverage;
 
+using Lambda;
+
 class LineCoverage
 {
-  public var coveredLines:Array<Int>;
-  public var missedLines:Array<Int>;
+  /**
+   * `true` for covered lines, `false` for missed ones
+   */
+  final lines:Map<Int, Bool>;
 
   public function new()
   {
-    coveredLines = [];
-    missedLines = [];
+    lines = new Map<Int, Bool>();
   }
 
+  /**
+   * replaces the state of lines that were added before
+   */
   public function addlines(start:Int, end:Int, covered:Bool)
   {
-    for (i in start...end + 1)
+    for (line in start...end + 1)
     {
-      if (!covered)
-      {
-        coveredLines.remove(i);
-        if (!missedLines.contains(i))
-        {
-          missedLines.push(i);
-        }
-        continue;
-      }
-      if (missedLines.contains(i))
-      {
-        missedLines.remove(i);
-      }
-      if (coveredLines.contains(i))
-      {
-        continue;
-      }
-      coveredLines.push(i);
+      lines.set(line, covered);
     }
-    coveredLines.sort((a, b) -> (a < b) ? -1 : 1);
-    missedLines.sort((a, b) -> (a < b) ? -1 : 1);
   }
 
   public function lineCount():Int
   {
-    return coveredLines.length + missedLines.length;
+    return lines.count();
+  }
+
+  public function coveredCount():Int
+  {
+    return lines.count(covered -> covered);
   }
 }

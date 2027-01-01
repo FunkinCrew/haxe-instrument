@@ -70,7 +70,7 @@ class BranchesInfo
       }
     }
     lineCount = lineCov.lineCount();
-    linesCovered = lineCov.coveredLines.length;
+    linesCovered = lineCov.coveredCount();
   }
 
   public function isCovered():Bool
