@@ -13,6 +13,7 @@
 - fixed coverage breaking compilation of map comprehensions, some uses of `??`, and comparison operators that don't return a `Bool`
 - fixed method calls on `Dynamic` objects losing their object on JS and Neko, if an argument contains a condition or comparison
 - fixed variables of nested blocks replacing variables with the same name outside of them
+- fixed compilation with Haxe nightly builds
 - fixed compile errors in functions that end with an endless loop, and when profiling `return return`
 - fixed compile errors in code using the name `instrument`, and null safety errors in abstracts
 - fixed coverage adding `null` elements to array comprehensions, and calling overloaded operators for comparisons with `null`

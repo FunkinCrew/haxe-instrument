@@ -9,6 +9,4 @@
 --macro nullSafety("instrument", StrictThreaded)
 --macro include("instrument")
 
--main TestKnownIssuesMain
-
 --run TestKnownIssuesMain

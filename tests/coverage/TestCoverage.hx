@@ -9,6 +9,8 @@ import haxe.io.Path;
 import sys.FileSystem;
 import sys.io.File;
 import sys.io.Process;
+import sys.net.Host;
+import sys.net.Socket;
 import utest.Assert;
 import utest.ITest;
 import coverage.testee.ExpectedCoverageData;
@@ -359,21 +361,32 @@ class TestCoverage implements ITest
   {
     var reportFile:String = "lcov.compilationServer.test.info";
     var request:Bytes = Bytes.ofString(earlyReturnParams(reportFile).join("\n"));
-    var server:Process = new Process("npx haxe --wait stdio");
+    var listener:Socket = new Socket();
+    listener.bind(new Host("127.0.0.1"), 0);
+    listener.listen(1);
+    var server:Process = new Process('npx haxe --server-connect 127.0.0.1:${listener.host().port}');
+    if (Socket.select([listener], [], [], 60).read.length <= 0)
+    {
+      server.kill();
+      Assert.fail("compilation server does not connect");
+      return;
+    }
+    var connection:Socket = listener.accept();
 
     for (build in ["first", "cached"])
     {
-      server.stdin.writeInt32(request.length);
-      server.stdin.write(request);
-      server.stdin.flush();
-      server.stderr.read(server.stderr.readInt32());
+      connection.output.writeInt32(request.length);
+      connection.output.write(request);
+      connection.output.flush();
+      connection.input.read(connection.input.readInt32());
 
       Assert.stringContains("SF:tests/coverage/testcases/EarlyReturnMain.hx", File.getContent(reportFile), '$build build has no coverage data');
       FileSystem.deleteFile(reportFile);
     }
 
-    // the server exits when its input ends
-    server.stdin.close();
+    // the server exits when its connection ends
+    connection.close();
+    listener.close();
     server.exitCode();
     server.close();
   }
@@ -407,8 +420,6 @@ class TestCoverage implements ITest
       "test-class=" + testeeClass,
       "--macro",
       'instrument.Instrumentation.coverage([\'$testeeClass\'],[\'$testsFolder\'],[])',
-      "-main",
-      "coverage.testee.CoverageTestMain",
       "--run",
       "coverage.testee.CoverageTestMain"
     ];

@@ -548,8 +548,8 @@ class Instrumentation
     context.missingBranches = [];
     context.returnType = switch (field.kind)
     {
-      case FFun(_) if ((field.name == "new") || (field.name == "_new")):
-        // constructors have no type hint, but can't return a value
+      case FFun(_) if (["new", "_new", "_hx_new"].contains(field.name)):
+        // constructors have no type hint, but can't return a value. those of abstracts are called `_new` in Haxe 4 and `_hx_new` in Haxe 5
         macro :Void;
       case FFun(f):
         f.ret;

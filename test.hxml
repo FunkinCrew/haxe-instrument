@@ -10,6 +10,4 @@
 
 -D instrument-coverage
 
--main TestMain
-
 --run TestMain
