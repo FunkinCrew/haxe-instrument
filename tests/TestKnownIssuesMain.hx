@@ -1,5 +1,4 @@
 import issues.TestCompileIssues;
-import issues.TestProfilerIssues;
 import issues.TestSetupIssues;
 import utest.ITest;
 import utest.Runner;
@@ -14,7 +13,6 @@ class TestKnownIssuesMain
   {
     var tests:Array<() -> ITest> = [
       TestCompileIssues.new,
-      TestProfilerIssues.new,
       TestSetupIssues.new
     ];
     final runner:Runner = new Runner();

@@ -26,7 +26,7 @@
 - fixed code in the argument of `Sys.exit` missing in reports, and repeated reports when a program exits
 - fixed missing coverage data for files cached by a compilation server, and for files with absolute Windows paths
 - fixed coverage reporters counting lines as covered when only the code around them was executed, e.g. the closing brace of a loop
-- fixed profiler call tree after exceptions, after a `switch` without a matching case, and for arrow functions
+- fixed profiler call tree after exceptions, after a `switch` without a matching case, and for arrow functions, including callbacks of generic functions
 - fixed profiler times of threads, recursive functions and running calls, and mixed up functions on the same line
 - fixed profiler memory use growing with every call, times of single calls are only stored when using `-D profiler-cpuprofile-reporter`
 - fixed profiling not including types that are only used through reflection

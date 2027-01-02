@@ -2464,11 +2464,19 @@ class Instrumentation
       typeHint = findTypeHint(expected, value.pos);
       if (typeHint == null)
       {
-        // the value might need its expected type to compile, so it can't be stored without a type hint
+        // parts of the type are not known yet, or it's private. the value might need it to compile,
+        // so the variable gets the same type from an expression instead
+        var empty:TypedExpr = {
+          expr: TCast(Context.typeExpr(macro @:pos(value.pos) (null : Dynamic)), null),
+          t: expected,
+          pos: value.pos
+        };
         return macro @:pos(value.pos)
         {
+          var result = ${Context.storeTypedExpr(empty)};
+          result = $value;
           $exit;
-          $value;
+          result;
         }
       }
     }

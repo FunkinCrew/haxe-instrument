@@ -96,6 +96,11 @@ class TestFixedCompileIssues extends CompileTestCase
     assertSameBehavior("StringInterpolation", ["coverage", "profiling"]);
   }
 
+  public function testCallbacksWithExpectedReturnTypes()
+  {
+    assertSameBehavior("ExpectedReturnTypes", ["profiling"]);
+  }
+
   public function testMacrosGetOriginalArguments()
   {
     assertSameBehavior("MacroArguments", ["coverage", "profiling"]);
