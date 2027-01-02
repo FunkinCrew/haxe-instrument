@@ -32,8 +32,8 @@ class ConsoleCoverageFileSummaryReporter implements ICoverageReporter
       }
       lines.push(summary);
     }
-    lines.sort(sortFileNames);
     buildFilePrefixes(lines);
+    lines.sort(sortFileNames);
 
     var fileColumn:Int = longestFileName(lines) + 1;
     var typeColumn:Int = summaryColumnLen(context.types.length, context.typesCovered);
@@ -269,6 +269,10 @@ class ConsoleCoverageFileSummaryReporter implements ICoverageReporter
       }
       else
       {
+        if (!prefixes.contains(lastPrefix))
+        {
+          prefixes.push(lastPrefix);
+        }
         lastPrefix = prefix;
         lastCount = count;
       }

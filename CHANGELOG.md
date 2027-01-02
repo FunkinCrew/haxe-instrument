@@ -33,7 +33,7 @@
 - fixed `lcov --branch-coverage` rejecting LCOV reports. executed lines without any taken branch, e.g. loops without elements, now have an additional branch
 - fixed Codecov reports showing some executed lines with branches as missed
 - fixed branch percentages above 100% for methods in EMMA reports
-- fixed subtotal of files without a folder in `ConsoleCoverageFileSummaryReporter`
+- fixed subtotal of files without a folder and missing subtotals of unrelated folders in `ConsoleCoverageFileSummaryReporter`
 - fixed line totals counting lines with more than one function multiple times, and JaCoCo line totals not matching the lines of a file
 - fixed times, line numbers, script ids and debug output of `.cpuprofile` files, and times in D3 flame graphs of long sessions
 - fixed invalid percentages without data or in large projects

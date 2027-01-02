@@ -67,6 +67,23 @@ class TestFileSummary implements ITest
     Assert.stringContains(" 0/3 ", subtotals[0]);
   }
 
+  public function testUnrelatedFolders()
+  {
+    Assert.same(["[src/]", "[test/]"], getSummary(["src/Main.hx", "test/Other.hx"]).filter(line -> line.startsWith("[")));
+  }
+
+  /**
+   * folders with more than 30 files get their own subtotal, files around them have to stay together
+   */
+  public function testLargeFolder()
+  {
+    var files:Array<String> = [for (index in 0...31) 'src/large/File$index.hx'];
+    var subtotals:Array<String> = getSummary(files.concat(["src/First.hx", "src/Second.hx"])).filter(line -> line.startsWith("Sub-Total:"));
+    Assert.equals(2, subtotals.length);
+    Assert.stringContains(" 0/2 ", subtotals[0]);
+    Assert.stringContains(" 0/31 ", subtotals[1]);
+  }
+
   function getSummary(files:Array<String>):Array<String>
   {
     var context:CoverageContext = new CoverageContext();

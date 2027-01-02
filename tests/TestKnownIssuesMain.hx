@@ -1,7 +1,6 @@
 import issues.TestCompileIssues;
 import issues.TestCoverageIssues;
 import issues.TestProfilerIssues;
-import issues.TestReporterIssues;
 import issues.TestSetupIssues;
 import utest.ITest;
 import utest.Runner;
@@ -18,7 +17,6 @@ class TestKnownIssuesMain
       TestCompileIssues.new,
       TestCoverageIssues.new,
       TestProfilerIssues.new,
-      TestReporterIssues.new,
       TestSetupIssues.new
     ];
     final runner:Runner = new Runner();
