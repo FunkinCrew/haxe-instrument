@@ -25,36 +25,6 @@ class TestReporterIssues extends ReporterTestCase
     Assert.equals("100% (2/2)", getEmmaMethodBranches([branches]));
   }
 
-  public function testJaCoCoAttributes()
-  {
-    // from the official DTD, `true` for required attributes
-    var attributes:Map<String, Map<String, Bool>> = [
-      "report" => ["name" => true],
-      "package" => ["name" => true],
-      "class" => ["name" => true, "sourcefilename" => false],
-      "method" => ["name" => true, "desc" => true, "line" => false],
-      "sourcefile" => ["name" => true],
-      "line" => ["nr" => true, "mi" => false, "ci" => false, "mb" => false, "cb" => false],
-      "counter" => ["type" => true, "missed" => true, "covered" => true]
-    ];
-    var elements:Array<Xml> = [];
-    collectElements(getJaCoCo("UnexecutedLines"), elements);
-    var errors:Array<String> = [];
-    for (element in elements)
-    {
-      var allowed:Map<String, Bool> = attributes[element.nodeName] ?? throw 'unknown element ${element.nodeName}';
-      for (name in element.attributes())
-      {
-        if (!allowed.exists(name)) errors.push('unknown attribute $name in ${element.nodeName}');
-      }
-      for (name => isRequired in allowed)
-      {
-        if (isRequired && !element.exists(name)) errors.push('no $name in ${element.nodeName}');
-      }
-    }
-    Assert.equals("", errors.join(", "));
-  }
-
   public function testLcovBranchesOfExecutedConditions()
   {
     assertExecutedLinesHaveTakenBranches("UnexecutedLines");

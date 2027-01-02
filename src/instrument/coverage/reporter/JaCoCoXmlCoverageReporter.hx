@@ -84,7 +84,7 @@ class JaCoCoXmlCoverageReporter extends FileBaseReporter implements ICoverageRep
   {
     var fieldXml:Xml = Xml.createElement("method");
     fieldXml.set("name", field.name);
-    fieldXml.set("descriptor", "<not recorded>");
+    fieldXml.set("desc", "<not recorded>");
     fieldXml.set("line", '${field.startLine}');
 
     fieldXml.addChild(buildCoverageCounter(METHOD, field.isCovered() ? 1 : 0, 1));
