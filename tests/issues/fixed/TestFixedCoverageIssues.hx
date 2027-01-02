@@ -6,11 +6,22 @@ import issues.ProgramRunner.ProgramResult;
 import issues.ProgramRunner;
 import utest.Assert;
 
+using Lambda;
+
 class TestFixedCoverageIssues extends CoverageTestCase
 {
   public function testMacroFunctionsAreNotCounted()
   {
-    Assert.notContains('${ProgramRunner.lineOf("MacroFunction", "macro")}: field makeValue not covered', ProgramRunner.getMissingCoverage("MacroFunction"));
+    Assert.same(['${ProgramRunner.lineOf("MacroFunction", "unused")}: field unused not covered'], ProgramRunner.getMissingCoverage("MacroFunction"));
+  }
+
+  public function testTypesWithOnlyMacroFunctionsAreNotCounted()
+  {
+    var lines:Array<String> = runWithSummary("MacroFunction").lines;
+    for (category in ["types", "files"])
+    {
+      Assert.isTrue(lines.exists(line -> new EReg('^$category +1/1 ', "").match(line)), '$category: ${lines.join("\n")}');
+    }
   }
 
   public function testReportAfterUncaughtException()

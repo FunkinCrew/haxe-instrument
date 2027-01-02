@@ -425,6 +425,11 @@ class Instrumentation
       }
       instrumentField(field);
     }
+    if (context.typeInfo.fields.length <= 0 && fields.exists(field -> field.access.contains(AMacro)))
+    {
+      // no code of this type can run in the program
+      coverageContext.types.remove(context.typeInfo);
+    }
     return fields;
   }
 

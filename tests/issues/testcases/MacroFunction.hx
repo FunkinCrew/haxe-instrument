@@ -5,9 +5,10 @@ class MacroFunction
   static function main()
   {
     makeValue();
+    MacroFunctionsOnly.makeValue();
   }
 
-  static function unused()
+  static function unused() // unused
   {
   }
 
