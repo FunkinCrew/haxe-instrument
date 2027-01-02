@@ -60,6 +60,26 @@ class TestFileSummary implements ITest
     ], rows);
   }
 
+  public function testSubtotalOfFilesWithoutFolder()
+  {
+    var subtotals:Array<String> = getSummary(["First.hx", "Second.hx", "Third.hx"]).filter(line -> line.startsWith("Sub-Total:"));
+    Assert.equals(1, subtotals.length);
+    Assert.stringContains(" 0/3 ", subtotals[0]);
+  }
+
+  function getSummary(files:Array<String>):Array<String>
+  {
+    var context:CoverageContext = new CoverageContext();
+    for (index => file in files)
+    {
+      context.addType(new TypeInfo(index, "", file, '$file:1', file, 1, 10));
+    }
+    context.calcStatistic([]);
+    var reporter:FileSummaryTestReporter = new FileSummaryTestReporter();
+    reporter.generateReport(context);
+    return reporter.lines;
+  }
+
   function assertSummary(file:String, folderLine:Null<String>, fileColumn:String)
   {
     var context:CoverageContext = new CoverageContext();

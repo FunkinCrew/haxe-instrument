@@ -101,28 +101,22 @@ class ConsoleCoverageFileSummaryReporter implements ICoverageReporter
 
     for (l in lines)
     {
-      if (first)
+      if (first || lastPrefix != l.prefix)
       {
-        if (l.prefix.length > 0)
-        {
-          output('[${l.prefix}]');
-          lastPrefix = l.prefix;
-          first = false;
-        }
-        folderCoverage = newFolderCoverage(lastPrefix);
-      }
-      else
-      {
-        if (lastPrefix != l.prefix)
+        if (!first)
         {
           output("".rpad("-", totalWidth));
           folderCoverage.file = "Sub-Total: " + folderCoverage.file;
           outputCoverage(folderCoverage);
           output("");
-          output('[${l.prefix}]');
-          lastPrefix = l.prefix;
-          folderCoverage = newFolderCoverage(lastPrefix);
         }
+        if (l.prefix.length > 0)
+        {
+          output('[${l.prefix}]');
+        }
+        lastPrefix = l.prefix;
+        folderCoverage = newFolderCoverage(lastPrefix);
+        first = false;
       }
       addFolderCoverage(folderCoverage, l);
       outputCoverage(l);

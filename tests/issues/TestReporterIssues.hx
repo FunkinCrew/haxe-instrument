@@ -28,18 +28,4 @@ class TestReporterIssues extends ReporterTestCase
     Assert.same(["[src/]", "[test/]"], reporter.lines.filter(line -> line.startsWith("[")));
   }
 
-  public function testSubtotalOfFilesWithoutFolder()
-  {
-    var context:CoverageContext = new CoverageContext();
-    for (index => file in ["First.hx", "Second.hx", "Third.hx"])
-    {
-      context.addType(new TypeInfo(index, "", file, file + ":1", file, 1, 10));
-    }
-    context.calcStatistic([]);
-    var reporter:FileSummaryTestReporter = new FileSummaryTestReporter();
-    reporter.generateReport(context);
-
-    var subtotal:Null<String> = reporter.lines.find(line -> line.startsWith("Sub-Total:"));
-    Assert.stringContains(" 0/3 ", subtotal ?? "no subtotal");
-  }
 }
