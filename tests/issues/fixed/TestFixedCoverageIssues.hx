@@ -28,6 +28,25 @@ class TestFixedCoverageIssues extends CoverageTestCase
     Assert.stringContains(CoverageTestCase.SUMMARY_TITLE, runWithSummary("ExitInOtherCode").output);
   }
 
+  public function testCodeInExitArguments()
+  {
+    Assert.same(['${ProgramRunner.lineOf("ExitArguments", "unused")}: field unused not covered'], ProgramRunner.getMissingCoverage("ExitArguments"));
+  }
+
+  /**
+   * Python exits with an exception that reaches the end of `main`
+   */
+  public function testSingleReportOnExit()
+  {
+    var testcase:String = "ExitArguments";
+    var fileName:String = '${ProgramRunner.OUTPUT_FOLDER}/$testcase.py';
+    var params:Array<String> = ["-D", "coverage-console-summary-reporter", "-main", '${ProgramRunner.PACKAGE}.$testcase', "--python", fileName];
+    var build:ProgramResult = ProgramRunner.compile(ProgramRunner.instrument("coverage", testcase).concat(params));
+    Assert.equals(0, build.exitCode, build.output);
+    var result:ProgramResult = ProgramRunner.execute([Sys.systemName() == "Windows" ? "python" : "python3", fileName]);
+    Assert.equals(1, result.lines.filter(line -> line == CoverageTestCase.SUMMARY_TITLE).length, result.output);
+  }
+
   public function testCodeRunningAfterMain()
   {
     var missing:Array<String> = ProgramRunner.getMissingCoverage("AfterMain");

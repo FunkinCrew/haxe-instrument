@@ -22,6 +22,7 @@
 - fixed crashes and lost data in programs with multiple threads
 - fixed `main` functions of other types creating reports while the program is still running
 - fixed coverage ignoring code in ternary branches and on the right side of `??`, and counting `macro` functions as not covered
+- fixed code in the argument of `Sys.exit` missing in reports, and repeated reports when a program exits
 - fixed missing coverage data for files cached by a compilation server, and for files with absolute Windows paths
 - fixed coverage reporters counting lines as covered when only the code around them was executed, e.g. the closing brace of a loop
 - fixed profiler call tree after exceptions, after a `switch` without a matching case, and for arrow functions

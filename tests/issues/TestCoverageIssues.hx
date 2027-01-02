@@ -22,11 +22,4 @@ class TestCoverageIssues extends CoverageTestCase
   {
     assertMissingBranch("never two");
   }
-
-  public function testCodeInExitArguments()
-  {
-    var missing:Array<String> = ProgramRunner.getMissingCoverage("ExitArguments");
-    Assert.contains('${ProgramRunner.lineOf("ExitArguments", "unused")}: field unused not covered', missing);
-    Assert.notContains('${ProgramRunner.lineOf("ExitArguments", "exit code")}: field exitCode not covered', missing);
-  }
 }

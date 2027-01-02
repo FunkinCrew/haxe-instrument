@@ -895,21 +895,10 @@ class Instrumentation
         {
           instumentedExpr = keepObject(instumentedExpr);
         }
-        switch (e.expr)
+        switch (instumentedExpr.expr)
         {
-          case EField(e, field, _):
-            if (field == "exit")
-            {
-              switch (e.expr)
-              {
-                case EConst(CIdent(s)):
-                  if (s == "Sys")
-                  {
-                    instumentedExpr = replaceSysExit(params[0]);
-                  }
-                case _:
-              }
-            }
+          case ECall({expr: EField({expr: EConst(CIdent("Sys"))}, "exit", _)}, [code]):
+            instumentedExpr = replaceSysExit(code);
           case _:
         }
         if (originalCall != null)
@@ -2094,12 +2083,16 @@ class Instrumentation
     };
   }
 
-  static function replaceSysExit(expr:Expr):Expr
+  /**
+   * @param code exit code, its calculation is part of the reports
+   */
+  static function replaceSysExit(code:Expr):Expr
   {
     return (macro
       {
-        InstrumentRuntime.InstrumentControl.endInstrumentation(cast $v{instrument.Instrumentation.level});
-        Sys.exit(${expr});
+        var _instrumentExitCode:Int = $code;
+        InstrumentRuntime.InstrumentControl.finishReports(cast $v{instrument.Instrumentation.level});
+        Sys.exit(_instrumentExitCode);
       });
   }
 
@@ -2177,7 +2170,7 @@ class Instrumentation
 
   static function hookExit(field:Field)
   {
-    var endProfiler:Expr = macro InstrumentRuntime.InstrumentControl.endInstrumentation(cast $v{instrument.Instrumentation.level});
+    var endProfiler:Expr = macro InstrumentRuntime.InstrumentControl.finishReports(cast $v{instrument.Instrumentation.level});
 
     switch (field.kind)
     {
@@ -2513,10 +2506,29 @@ class Instrumentation
     {
       return;
     }
-    endInstrumentation(instrumentLevel);
+    finishReports(instrumentLevel);
     #if nodejs
     js.Syntax.code("process.on('exit', {0})", () -> updateReports(instrumentLevel));
     #end
+  }
+
+  static var hasReports:Bool = false;
+
+  /**
+   * creates reports at the end of the program, unless the last ones are still complete.
+   * a program can end in more than one step, e.g. `Sys.exit` throws an exception on Python, which `main` catches
+   */
+  @:noCompletion
+  public static function finishReports(instrumentLevel:InstrumentationType)
+  {
+    if (hasReports)
+    {
+      updateReports(instrumentLevel);
+    }
+    else
+    {
+      endInstrumentation(instrumentLevel);
+    }
   }
 
   /**
@@ -2537,6 +2549,7 @@ class Instrumentation
 
   public static function endInstrumentation(instrumentLevel:InstrumentationType)
   {
+    hasReports = true;
     switch (instrumentLevel)
     {
       case None:
