@@ -8,6 +8,25 @@ import utest.Assert;
  */
 class TestSetupIssues extends SetupTestCase
 {
+  /**
+   * static initializers of types without a package run before the names of executed code can be looked up
+   */
+  public function testLogOfStaticInitializer()
+  {
+    var result:ProgramResult = ProgramRunner.compile([
+      "-cp",
+      "tests/issues/nopackage",
+      "--macro",
+      "instrument.Instrumentation.coverage(['NoPackageInitializer'],[],[])",
+      "-D",
+      "debug-log-expression",
+      "-main",
+      "NoPackageInitializer",
+      "--interp"
+    ]);
+    Assert.equals(0, result.exitCode, result.output);
+  }
+
   public function testExcludeFieldOfTypeWithoutPackage()
   {
     var result:ProgramResult = ProgramRunner.compile([

@@ -62,6 +62,18 @@ class TestFixedCoverageIssues extends CoverageTestCase
     Assert.same(['${ProgramRunner.lineOf("MacroArguments", "never false")}: branch not covered'], ProgramRunner.getMissingCoverage("MacroArguments"));
   }
 
+  public function testEmptyCases()
+  {
+    var line:Int = ProgramRunner.lineOf("UncommonSyntax", "never ten");
+    Assert.same(['$line: branch not covered'], ProgramRunner.getMissingCoverage("UncommonSyntax").filter(item -> item.startsWith('$line:') && item.contains("branch")));
+  }
+
+  public function testAttributableCoverage()
+  {
+    var result:ProgramResult = ProgramRunner.run("AttributableCoverage", ProgramRunner.instrument("coverage", "AttributableFunctions"));
+    Assert.same(["attributable: first 0", "attributable: second 2", "all: first 1", "all: second 2"], result.lines);
+  }
+
   public function testOnlyProgramEntryPointReports()
   {
     var result:ProgramResult = runWithSummary("OtherMainFunction");

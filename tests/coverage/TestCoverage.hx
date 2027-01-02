@@ -15,6 +15,8 @@ import utest.Assert;
 import utest.ITest;
 import coverage.testee.ExpectedCoverageData;
 
+using Lambda;
+
 class TestCoverage implements ITest
 {
   public function new()
@@ -70,6 +72,12 @@ class TestCoverage implements ITest
     data.save();
 
     runTestee("coverage.testcases.IfBranches");
+
+    // `a || b` has four branches: both values of `a`, and both values of `b` if `a` is false
+    var lcov:Array<LcovFile> = LcovFile.parse(File.getContent("lcov.coverage.testcases.IfBranches.test.info"));
+    Assert.same([
+      "103: - 1 1 2", "113: 1 1 2 2", "41: - - - 1", "51: - - - 1", "61: 1 1 2 2", "83: - - - 1", "93: - - - 2"
+    ], lcov[0].describeBranches().filter(block -> block.split(" ").length == 5));
   }
 
   public function testIgnored()
@@ -79,7 +87,7 @@ class TestCoverage implements ITest
     runTestee("coverage.testcases.IgnoredCoverage");
   }
 
-  public function testMissingFiels()
+  public function testMissingFields()
   {
     var data:ExpectedCoverageData = new ExpectedCoverageData();
     data.addMissing(9, Expression);
@@ -429,10 +437,43 @@ class TestCoverage implements ITest
     {
       var exitCode:Int = Sys.command("npx", params);
       Assert.equals(0, exitCode, pos);
+      assertConsistentReports('lcov.$testeeClass.test.info', 'codecov.$testeeClass.test.json', pos);
     }
     catch (e:Exception)
     {
       Assert.fail(e.details());
     };
+  }
+
+  /**
+   * totals have to match the records they belong to, and both formats have to agree about every line
+   */
+  function assertConsistentReports(lcovFile:String, codecovFile:String, pos:PosInfos)
+  {
+    var codecov:{coverage:DynamicAccess<DynamicAccess<Any>>} = Json.parse(File.getContent(codecovFile));
+    var files:Array<LcovFile> = LcovFile.parse(File.getContent(lcovFile));
+    Assert.equals(codecov.coverage.keys().length, files.length, pos);
+    for (file in files)
+    {
+      Assert.same([
+        "FNF" => file.functionLines.count(),
+        "FNH" => file.functionHits.count(hits -> hits > 0),
+        "BRF" => file.branches.length,
+        "BRH" => file.branches.count(branch -> branch.taken != "-"),
+        "LF" => file.lineHits.count(),
+        "LH" => file.lineHits.count(hits -> hits > 0)
+      ], file.totals, null, 'wrong totals for ${file.name}: ${file.totals}', pos);
+
+      var codecovLines:DynamicAccess<Any> = codecov.coverage[file.name] ?? throw 'no Codecov data for ${file.name}';
+      Assert.equals(file.lineHits.count(), codecovLines.keys().length, pos);
+      for (line => hits in codecovLines)
+      {
+        // lines with missed branches have a fraction instead
+        if (!~/^\d+\/\d+$/.match('$hits'))
+        {
+          Assert.equals('${file.lineHits[Std.parseInt(line) ?? -1]}', '$hits', '${file.name}:$line has different hits', pos);
+        }
+      }
+    }
   }
 }

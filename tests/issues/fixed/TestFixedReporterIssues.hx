@@ -6,12 +6,15 @@ import haxe.Timer;
 import instrument.coverage.CoverageContext;
 import instrument.coverage.ExpressionInfo;
 import instrument.coverage.FieldInfo;
+import instrument.coverage.Percentage;
+import instrument.coverage.reporter.LcovCoverageReporter;
 import instrument.profiler.summary.HierarchicalData;
 import issues.ProgramRunner.ProgramResult;
 import issues.ProgramRunner;
 import issues.ReporterTestCase.CodecovTestReporter;
 import issues.ReporterTestCase.FlameTestReporter;
 import issues.ReporterTestCase;
+import sys.io.File;
 import utest.Assert;
 
 using Lambda;
@@ -83,6 +86,34 @@ class TestFixedReporterIssues extends ReporterTestCase
     context.expressionCount = 300000;
     context.expressionsCovered = 300000;
     Assert.equals("100%", getOverallCoverage(context));
+  }
+
+  public function testOnlyCompleteCoverageIsRoundedTo100()
+  {
+    Assert.floatEquals(99.99, Percentage.calc(99999, 100000));
+    Assert.floatEquals(100, Percentage.calc(100000, 100000));
+  }
+
+  /**
+   * programs can report more than once, e.g. if code runs after the end of `main`
+   */
+  public function testLcovReplacesPreviousReport()
+  {
+    var fileName:String = '${ProgramRunner.OUTPUT_FOLDER}/repeated.info';
+    var reporter:LcovCoverageReporter = new LcovCoverageReporter(fileName);
+    for (_ in 0...2)
+    {
+      reporter.generateReport(makeContext("Main.hx", []));
+    }
+    Assert.same(["Main.hx"], lcovRecords(File.getContent(fileName), "SF"));
+  }
+
+  /**
+   * the branch of a loop that never runs must not be on the executed line with the loop's condition
+   */
+  public function testLcovBranchesOfSkippedLoops()
+  {
+    assertExecutedLinesHaveTakenBranches("SkippedLoops");
   }
 
   public function testFlameGraphOfLongSession()

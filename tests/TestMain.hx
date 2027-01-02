@@ -2,12 +2,14 @@ import sys.FileSystem;
 import sys.io.File;
 import coverage.TestCoverage;
 import coverage.TestFileSummary;
+import coverage.TestReports;
 import issues.fixed.TestFixedCompileIssues;
 import issues.fixed.TestFixedCoverageIssues;
 import issues.fixed.TestFixedProfilerIssues;
 import issues.fixed.TestFixedReporterIssues;
 import issues.fixed.TestFixedSetupIssues;
 import profiler.TestProfiler;
+import profiler.TestProfilerReporters;
 import utest.ITest;
 import utest.Runner;
 import utest.ui.text.DiagnosticsReport;
@@ -19,7 +21,9 @@ class TestMain
     var tests:Array<() -> ITest> = [
       TestCoverage.new,
       TestFileSummary.new,
+      TestReports.new,
       TestProfiler.new,
+      TestProfilerReporters.new,
       TestFixedProfilerIssues.new,
       TestFixedCompileIssues.new,
       TestFixedCoverageIssues.new,
@@ -29,7 +33,10 @@ class TestMain
     final runner:Runner = new Runner();
     runner.onComplete.add(_ ->
     {
-      FileSystem.deleteFile("tests/.missing-data.json");
+      if (FileSystem.exists("tests/.missing-data.json"))
+      {
+        FileSystem.deleteFile("tests/.missing-data.json");
+      }
       collectLcovData();
     });
     new DiagnosticsReport(runner);

@@ -99,6 +99,28 @@ class TestFixedSetupIssues extends SetupTestCase
     }
   }
 
+  /**
+   * instrumented code would have other types and positions than the code in the editor
+   */
+  public function testNoInstrumentationForCodeCompletion()
+  {
+    var params:Array<String> = ["-D", "display", "-D", "coverage-console-summary-reporter", "-D", "profiler-console-summary-reporter"];
+    for (mode in ["coverage", "profiling"])
+    {
+      Assert.equals("", ProgramRunner.run("SlowCall", ProgramRunner.instrument(mode, "SlowCall").concat(params)).output, 'instrumented with $mode');
+    }
+  }
+
+  public function testLogOfExecutedCode()
+  {
+    Assert.same([
+      "tests/issues/testcases/SlowCall.hx:5 [1 - Field]",
+      "tests/issues/testcases/SlowCall.hx:7 7-7 [2 - Expression]",
+      "tests/issues/testcases/SlowCall.hx:10 [3 - Field]",
+      "tests/issues/testcases/SlowCall.hx:12 12-12 [4 - Expression]"
+    ], ProgramRunner.run("SlowCall", ProgramRunner.instrument("coverage", "SlowCall").concat(["-D", "debug-log-expression"])).lines);
+  }
+
   public function testPythonUsesRealLocks()
   {
     var fileName:String = '${ProgramRunner.OUTPUT_FOLDER}/locks.py';

@@ -1,6 +1,7 @@
 package coverage;
 
 import instrument.coverage.CoverageContext;
+import instrument.coverage.FieldInfo;
 import instrument.coverage.TypeInfo;
 import instrument.coverage.reporter.ConsoleCoverageFileSummaryReporter;
 import utest.Assert;
@@ -27,6 +28,36 @@ class TestFileSummary implements ITest
   public function testNoFolder()
   {
     assertSummary("Main.hx", null, "Main.hx");
+  }
+
+  public function testSubtotalsOfFolders()
+  {
+    var context:CoverageContext = new CoverageContext();
+    for (index => file in ["src/tools/Tool.hx", "src/Main.hx", "test/Other.hx"])
+    {
+      var type:TypeInfo = new TypeInfo(index, "", file, '$file:1', file, 1, 10);
+      type.fields.push(new FieldInfo(index + 10, "run", '$file:2', 2, 4));
+      context.addType(type);
+    }
+    context.calcStatistic([10 => 1, 12 => 1]);
+
+    var reporter:FileSummaryTestReporter = new FileSummaryTestReporter();
+    reporter.generateReport(context);
+    // only the columns for names and types
+    var rows:Array<String> = [
+      for (line in reporter.lines)
+        if (line.contains("/")) ~/ {2,}/g.replace(line.split(" | ").slice(0, 2).join(" | "), " ").trim()
+    ];
+    Assert.same([
+      "[src/]",
+      "Main.hx | 0% 0/1",
+      "tools/Tool.hx | 100% 1/1",
+      "Sub-Total: [src/] | 50% 1/2",
+      "[test/]",
+      "Other.hx | 100% 1/1",
+      "Sub-Total: [test/] | 100% 1/1",
+      "Total: | 66.66% 2/3"
+    ], rows);
   }
 
   function assertSummary(file:String, folderLine:Null<String>, fileColumn:String)
