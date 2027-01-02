@@ -28,6 +28,21 @@ class TestFixedCoverageIssues extends CoverageTestCase
     Assert.stringContains(CoverageTestCase.SUMMARY_TITLE, runWithSummary("ExitInOtherCode").output);
   }
 
+  public function testNullCoalescingAssignment()
+  {
+    assertMissingBranch("never assigned");
+  }
+
+  public function testCaseGuard()
+  {
+    assertMissingBranch("never false");
+  }
+
+  public function testArgumentsOfInlineCall()
+  {
+    assertMissingBranch("never two");
+  }
+
   public function testCodeInExitArguments()
   {
     Assert.same(['${ProgramRunner.lineOf("ExitArguments", "unused")}: field unused not covered'], ProgramRunner.getMissingCoverage("ExitArguments"));

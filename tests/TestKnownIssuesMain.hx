@@ -1,5 +1,4 @@
 import issues.TestCompileIssues;
-import issues.TestCoverageIssues;
 import issues.TestProfilerIssues;
 import issues.TestSetupIssues;
 import utest.ITest;
@@ -15,7 +14,6 @@ class TestKnownIssuesMain
   {
     var tests:Array<() -> ITest> = [
       TestCompileIssues.new,
-      TestCoverageIssues.new,
       TestProfilerIssues.new,
       TestSetupIssues.new
     ];

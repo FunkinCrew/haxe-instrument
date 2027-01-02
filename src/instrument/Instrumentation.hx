@@ -928,6 +928,10 @@ class Instrumentation
 
         for (c in cases)
         {
+          if (c.guard != null)
+          {
+            c.guard = coverBoolCondition(c.guard, makeBranchesInfo(c.guard));
+          }
           if (c.expr == null)
           {
             var pos = expr.pos;
@@ -963,7 +967,8 @@ class Instrumentation
       case EMeta(s, e):
         if (s.name == ":inline")
         {
-          return e;
+          // instrumented functions can't always be inlined
+          return instrumentExpr(e);
         }
         if (s.name == ":implicitReturn")
         {
@@ -1043,6 +1048,8 @@ class Instrumentation
           case OpNullCoal:
             var branchesInfo:BranchesInfo = makeBranchesInfo(expr);
             coverNullCoal(e1, e2, branchesInfo);
+          case OpAssignOp(OpNullCoal):
+            coverNullCoalAssign(expr, e1, e2);
           default:
             expr.map(instrumentExpr);
         }
@@ -1163,7 +1170,7 @@ class Instrumentation
   {
     return switch (expr.expr)
     {
-      case EBinop(OpBoolAnd | OpBoolOr | OpEq | OpNotEq | OpGt | OpGte | OpLt | OpLte | OpNullCoal, _, _) | ETernary(_, _, _) | EIf(_, _, _):
+      case EBinop(OpBoolAnd | OpBoolOr | OpEq | OpNotEq | OpGt | OpGte | OpLt | OpLte | OpNullCoal | OpAssignOp(OpNullCoal), _, _) | ETernary(_, _, _) | EIf(_, _, _):
         true;
       case EBlock(_) | ESwitch(_, _, _) | ETry(_, _) | EFor(_, _) | EWhile(_, _, _) | EField(_, _, Safe) | EThrow(_) | EReturn(_):
         true;
@@ -1761,6 +1768,48 @@ class Instrumentation
       expr: EBinop(OpNullCoal, loggedLeft, loggedRight),
       pos: exprLeft.pos
     };
+  }
+
+  /**
+   * @param expr assignment like `target ??= value`, which only calculates the value if the target is `null`
+   */
+  static function coverNullCoalAssign(expr:Expr, target:Expr, value:Expr):Expr
+  {
+    switch (context.level)
+    {
+      case None | Profiling:
+        return expr.map(instrumentExpr);
+      case Coverage:
+      case Both:
+    }
+    var branchesInfo:BranchesInfo = makeBranchesInfo(expr);
+    var location:Location = PositionTools.toLocation(target.pos);
+    var branchKept:BranchInfo = new BranchInfo(coverageContext.nextId(), location.locationToString(), location.range.start.line, location.range.end.line);
+    var branchAssigned:BranchInfo = new BranchInfo(coverageContext.nextId(), location.locationToString(), location.range.start.line, location.range.end.line);
+    branchesInfo.addBranch(branchKept);
+    branchesInfo.addBranch(branchAssigned);
+
+    var loggedValue:Expr = macro @:pos(value.pos)
+      {
+        _instrumentAssigned = true;
+        InstrumentRuntime.InstrumentCoverage.logBranch($v{branchAssigned.id});
+        ${logExpression(value)};
+        ${instrumentExpr(value)};
+      };
+    var assignment:Expr = {
+      expr: EBinop(OpAssignOp(OpNullCoal), instrumentExpr(target), loggedValue),
+      pos: expr.pos
+    };
+    return macro @:pos(expr.pos)
+      {
+        var _instrumentAssigned:Bool = false;
+        var _instrumentValue = $assignment;
+        if (!_instrumentAssigned)
+        {
+          InstrumentRuntime.InstrumentCoverage.logBranch($v{branchKept.id});
+        }
+        _instrumentValue;
+      };
   }
 
   /**

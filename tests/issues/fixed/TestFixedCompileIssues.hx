@@ -86,6 +86,11 @@ class TestFixedCompileIssues extends CompileTestCase
     assertSameBehavior("UncommonSyntax", ["coverage", "profiling"]);
   }
 
+  public function testAssignmentsAndGuards()
+  {
+    assertSameBehavior("AssignmentsAndGuards", ["coverage", "profiling"]);
+  }
+
   public function testMacrosGetOriginalArguments()
   {
     assertSameBehavior("MacroArguments", ["coverage", "profiling"]);

@@ -11,6 +11,7 @@
 - changed report files to be created in the current folder if the folder a program was built in does not exist
 - added reports after an early `return` from `main`, uncaught exceptions, and timers and events running after `main`. browsers still need a manual call
 - added reports when code without instrumentation calls `Sys.exit` on HashLink and the interpreter
+- added branch coverage for `??=`, `case` guards, and arguments of `inline` calls
 - added warnings for includes and folders that don't match any compiled class, and support for folders with `./` or `\`
 - improved speed of profiled calls, of coverage reports for long functions, and of compiling nested arrow functions when profiling
 - fixed compile errors when profiling `return` expressions that rely on the return type, call a `Void` function or contain another `return`, and arrow functions used as `Void` callbacks, see [#24](https://github.com/AlexHaxe/haxe-instrument/issues/24)
