@@ -9,10 +9,14 @@ class SkippedLoops
 
   static function repeat(times:Int)
   {
-    for (_ in 0...times) // never entered
+    for (_ in 0...times)
     {
       callee();
-    } // end of loop
+    } // end of for
+    while (times > 0)
+    {
+      callee();
+    } // end of while
   }
 
   static function callee()

@@ -1,5 +1,6 @@
 package issues.fixed;
 
+import coverage.LcovFile;
 import issues.CoverageTestCase;
 import issues.ProgramRunner.ProgramResult;
 import issues.ProgramRunner;
@@ -60,6 +61,18 @@ class TestFixedCoverageIssues extends CoverageTestCase
   public function testArgumentsOfMacrosAreNotPartOfReport()
   {
     Assert.same(['${ProgramRunner.lineOf("MacroArguments", "never false")}: branch not covered'], ProgramRunner.getMissingCoverage("MacroArguments"));
+  }
+
+  /**
+   * closing braces have to use the count of the loop's body instead of the code around the loop
+   */
+  public function testEndOfSkippedLoops()
+  {
+    var lcov:Array<LcovFile> = LcovFile.parse(ProgramRunner.getReport("SkippedLoops", "coverage", "coverage-lcov-reporter"));
+    for (marker in ["end of for", "end of while"])
+    {
+      Assert.equals(0, lcov[0].lineHits[ProgramRunner.lineOf("SkippedLoops", marker)], marker);
+    }
   }
 
   public function testEmptyCases()

@@ -1,6 +1,5 @@
 package issues;
 
-import coverage.LcovFile;
 import issues.ProgramRunner.ProgramResult;
 import utest.Assert;
 
@@ -22,15 +21,6 @@ class TestCoverageIssues extends CoverageTestCase
   public function testArgumentsOfInlineCall()
   {
     assertMissingBranch("never two");
-  }
-
-  /**
-   * the closing brace uses the count of the code around the loop instead of the loop's body
-   */
-  public function testEndOfSkippedLoop()
-  {
-    var lcov:Array<LcovFile> = LcovFile.parse(ProgramRunner.getReport("SkippedLoops", "coverage", "coverage-lcov-reporter"));
-    Assert.equals(0, lcov[0].lineHits[ProgramRunner.lineOf("SkippedLoops", "end of loop")]);
   }
 
   public function testCodeInExitArguments()

@@ -153,7 +153,7 @@ class TestCoverage implements ITest
     data.addMissing(13, Branch);
     data.addMissing(18, Expression);
 
-    data.addMissing(23, Branch);
+    data.addMissing(24, Branch);
     data.addMissing(25, Expression);
     data.addMissing(26, Expression);
 
@@ -268,7 +268,7 @@ class TestCoverage implements ITest
     runTestee("coverage.testcases.NestedBranches");
 
     var nestedLines:String = "14:1 15:1 16:1 17:0 18:0 19:0 20:1 21:1";
-    var otherLines:String = "26:1 27:3 28:3 29:1 32:0 33:0 34:0 35:0 43:1 44:1";
+    var otherLines:String = "26:1 27:3 28:3 29:3 32:0 33:0 34:0 35:0 43:1 44:1";
     var lcov:String = File.getContent("lcov.coverage.testcases.NestedBranches.test.info");
     var lcovLines:Array<String> = [
       for (line in lcov.split("\n")) if (line.startsWith("DA:")) line.substr(3).replace(",", ":")

@@ -1415,7 +1415,7 @@ class Instrumentation
     else
     {
       var location:Location = PositionTools.toLocation(expr.pos);
-      new BranchInfo(coverageContext.nextId(), location.locationToString(), location.range.start.line, location.range.start.line);
+      new BranchInfo(coverageContext.nextId(), location.locationToString(), location.range.start.line, location.range.end.line);
     }
     branchesInfo.addBranch(branchInfo);
     var covExpr:Expr = macro InstrumentRuntime.InstrumentCoverage.logBranch($v{branchInfo.id});
@@ -1482,8 +1482,9 @@ class Instrumentation
       case Coverage:
       case Both:
     }
-    var location:Location = PositionTools.toLocation(cond.pos);
+    var location:Location = PositionTools.toLocation(bodyExpr.pos);
     var branchTrue:BranchInfo = new BranchInfo(coverageContext.nextId(), location.locationToString(), location.range.start.line, location.range.end.line);
+    location = PositionTools.toLocation(cond.pos);
     var branchFalse:BranchInfo = new BranchInfo(coverageContext.nextId(), location.locationToString(), location.range.start.line, location.range.end.line);
     branchesInfo.addBranch(branchTrue);
     branchesInfo.addBranch(branchFalse);
