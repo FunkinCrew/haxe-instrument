@@ -82,7 +82,7 @@ class EMMACoverageReporter extends FileBaseReporter implements ICoverageReporter
     var fieldXml:Xml = Xml.createElement("method");
     fieldXml.set("name", field.name);
     fieldXml.addChild(buildCoverageLine(METHOD, 1, field.isCovered() ? 1 : 0));
-    fieldXml.addChild(buildCoverageLine(BLOCK, field.branches.length, field.branchesCovered));
+    fieldXml.addChild(buildCoverageLine(BLOCK, field.branchCount, field.branchesCovered));
     fieldXml.addChild(buildCoverageLine(LINE, field.lineCount, field.linesCovered));
     return fieldXml;
   }

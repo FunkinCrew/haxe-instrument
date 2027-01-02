@@ -15,14 +15,6 @@ using Lambda;
  */
 class TestReporterIssues extends ReporterTestCase
 {
-  public function testEmmaMethodBranches()
-  {
-    var branches:BranchesInfo = new BranchesInfo(3, "Main.hx:2", 2, 2);
-    branches.branches.push(new BranchInfo(4, "Main.hx:2", 2, 2));
-    branches.branches.push(new BranchInfo(5, "Main.hx:2", 2, 2));
-    Assert.equals("100% (2/2)", getEmmaMethodBranches([branches]));
-  }
-
   public function testLineTotalOfFunctionsOnSameLine()
   {
     var type:TypeInfo = new TypeInfo(1, "", "Main", "Main.hx:1", "Main.hx", 1, 10);

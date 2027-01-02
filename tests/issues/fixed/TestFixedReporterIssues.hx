@@ -4,6 +4,8 @@ import coverage.LcovFile;
 import haxe.DynamicAccess;
 import haxe.Json;
 import haxe.Timer;
+import instrument.coverage.BranchInfo;
+import instrument.coverage.BranchesInfo;
 import instrument.coverage.CoverageContext;
 import instrument.coverage.ExpressionInfo;
 import instrument.coverage.FieldInfo;
@@ -73,6 +75,14 @@ class TestFixedReporterIssues extends ReporterTestCase
     var percentage:EReg = ~/^(0|100)% \(0\/0\)$/;
     var branches:String = getEmmaMethodBranches([]);
     Assert.isTrue(percentage.match(branches), 'invalid value: $branches');
+  }
+
+  public function testEmmaMethodBranches()
+  {
+    var branches:BranchesInfo = new BranchesInfo(3, "Main.hx:2", 2, 2);
+    branches.branches.push(new BranchInfo(4, "Main.hx:2", 2, 2));
+    branches.branches.push(new BranchInfo(5, "Main.hx:2", 2, 2));
+    Assert.equals("100% (2/2)", getEmmaMethodBranches([branches]));
   }
 
   public function testOverallCoverageWithoutData()

@@ -32,6 +32,7 @@
 - fixed JaCoCo reports not matching the official DTD
 - fixed `lcov --branch-coverage` rejecting LCOV reports. executed lines without any taken branch, e.g. loops without elements, now have an additional branch
 - fixed Codecov reports showing some executed lines with branches as missed
+- fixed branch percentages above 100% for methods in EMMA reports
 - fixed times, line numbers, script ids and debug output of `.cpuprofile` files, and times in D3 flame graphs of long sessions
 - fixed invalid percentages without data or in large projects
 - fixed absolute paths for report files, and `ConsoleCoverageFileSummaryReporter` failing for files with relative paths or without a folder

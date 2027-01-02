@@ -145,9 +145,6 @@ class TestReports implements ITest
     Assert.same(["7: 0/4, 0/4", "12: 0/4, 2/2"], lines[TOOLS_FILE]);
   }
 
-  /**
-   * blocks of methods are left out, see `TestReporterIssues.testEmmaMethodBranches`
-   */
   public function testEmma()
   {
     var report:Xml = Xml.parse(File.getContent('$REPORT_FOLDER/emma')).firstElement();
@@ -161,19 +158,18 @@ class TestReports implements ITest
       "-package issues.testcases.reports: class 50% (1/2), method 33.33% (1/3), block 0% (0/2), line 33.33% (4/12)",
       '--srcfile $MAIN_FILE: class 50% (1/2), method 33.33% (1/3), block 0% (0/2), line 33.33% (4/12)',
       "---class ReportMain: class 100% (1/1), method 50% (1/2), block 0% (0/0), line 50% (4/8)",
-      "----method main: method 100% (1/1), line 100% (4/4)",
-      "----method unused: method 0% (0/1), line 0% (0/4)",
+      "----method main: method 100% (1/1), block 0% (0/0), line 100% (4/4)",
+      "----method unused: method 0% (0/1), block 0% (0/0), line 0% (0/4)",
       "---class ReportUnused: class 0% (0/1), method 0% (0/1), block 0% (0/2), line 0% (0/4)",
-      "----method choose: method 0% (0/1), line 0% (0/4)",
+      "----method choose: method 0% (0/1), block 0% (0/2), line 0% (0/4)",
       "-package issues.testcases.reports.tools: class 100% (1/1), method 100% (2/2), block 75% (6/8), line 100% (2/2)",
       '--srcfile $TOOLS_FILE: class 100% (1/1), method 100% (2/2), block 75% (6/8), line 100% (2/2)',
       "---class ReportTools: class 100% (1/1), method 100% (2/2), block 75% (6/8), line 100% (2/2)",
-      "----method isPositive: method 100% (1/1), line 100% (1/1)",
-      "----method limit: method 100% (1/1), line 100% (1/1)"
+      "----method isPositive: method 100% (1/1), block 100% (4/4), line 100% (1/1)",
+      "----method limit: method 100% (1/1), block 50% (2/4), line 100% (1/1)"
     ], describe(all, element -> [
       for (coverage in element.elementsNamed("coverage"))
-        if (element.nodeName != "method" || coverage.get("type") != "block, %")
-          '${coverage.get("type").replace(", %", "")} ${coverage.get("value")}'
+        '${coverage.get("type").replace(", %", "")} ${coverage.get("value")}'
     ]));
   }
 
