@@ -1,5 +1,6 @@
 package issues.fixed;
 
+import coverage.LcovFile;
 import haxe.DynamicAccess;
 import haxe.Json;
 import haxe.Timer;
@@ -108,12 +109,14 @@ class TestFixedReporterIssues extends ReporterTestCase
     Assert.same(["Main.hx"], lcovRecords(File.getContent(fileName), "SF"));
   }
 
-  /**
-   * the branch of a loop that never runs must not be on the executed line with the loop's condition
-   */
-  public function testLcovBranchesOfSkippedLoops()
+  public function testLcovBranchesMatchLines()
   {
-    assertExecutedLinesHaveTakenBranches("SkippedLoops");
+    for (testcase in ["UnexecutedLines", "UntakenBranches"])
+    {
+      var file:LcovFile = LcovFile.parse(getLcov(testcase))[0];
+      Assert.isTrue(file.branches.length > 0);
+      Assert.same([], file.findInconsistentBranches(), null, '$testcase: ${file.findInconsistentBranches()}');
+    }
   }
 
   public function testFlameGraphOfLongSession()

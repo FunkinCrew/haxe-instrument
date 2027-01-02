@@ -1,6 +1,7 @@
 package instrument.coverage.reporter;
 
 import haxe.macro.Compiler;
+import instrument.coverage.BranchHits.BranchHit;
 #if (sys || nodejs)
 import sys.io.FileOutput;
 #end
@@ -73,23 +74,25 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
     text.add(makeLine("FNH", '$countH'));
     text.add("\n");
 
-    text.add(makeBranchCoverage(types));
-
-    text.add("\n");
-
-    text.add("\n");
-    countF = 0;
+    var hits:LineHits = LineHits.ofFile(types, file);
+    var branches:Array<BranchHit> = BranchHits.ofFile(types, file, hits);
     countH = 0;
-    for (type in types)
+    for (branch in branches)
     {
-      countF += type.branchCount;
-      countH += type.branchesCovered;
+      var taken:String = "-";
+      if (branch.count > 0)
+      {
+        taken = '${branch.count}';
+        countH++;
+      }
+      text.add(makeLine("BRDA", '${branch.line},${branch.blockId},${branch.branchId},$taken'));
     }
-    text.add(makeLine("BRF", '$countF'));
+    text.add("\n");
+
+    text.add(makeLine("BRF", '${branches.length}'));
     text.add(makeLine("BRH", '$countH'));
     text.add("\n");
 
-    var hits:LineHits = LineHits.ofFile(types, file);
     countH = 0;
     for (line in hits.lines)
     {
@@ -108,41 +111,6 @@ class LcovCoverageReporter extends FileBaseReporter implements ICoverageReporter
 
     text.add("end_of_record\n\n");
     output(text.toString());
-  }
-
-  function makeBranchCoverage(types:Array<TypeInfo>):String
-  {
-    var text:StringBuf = new StringBuf();
-    var records:Array<{line:Int, text:String}> = [];
-    for (type in types)
-    {
-      final fileName = type.location.locationFileName();
-
-      for (field in type.fields)
-      {
-        for (branches in field.branches)
-        {
-          if (!branches.location.startsWith(fileName))
-          {
-            continue;
-          }
-          for (branch in branches.branches)
-          {
-            var count:String = branch.isCovered() ? '${branch.count}' : "-";
-            records.push({
-              line: branch.startLine,
-              text: makeLine("BRDA", '${branch.startLine},${branches.id},${branch.id},$count')
-            });
-          }
-        }
-      }
-    }
-    records.sort((a, b) -> a.line - b.line);
-    for (record in records)
-    {
-      text.add(record.text);
-    }
-    return text.toString();
   }
 
   function appendCoverageFile(text:String)

@@ -25,11 +25,6 @@ class TestReporterIssues extends ReporterTestCase
     Assert.equals("100% (2/2)", getEmmaMethodBranches([branches]));
   }
 
-  public function testLcovBranchesOfExecutedConditions()
-  {
-    assertExecutedLinesHaveTakenBranches("UnexecutedLines");
-  }
-
   /**
    * Codecov shows a line with 0 of 2 branches as missed
    */

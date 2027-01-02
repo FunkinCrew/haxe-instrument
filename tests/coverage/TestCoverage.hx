@@ -76,7 +76,7 @@ class TestCoverage implements ITest
     // `a || b` has four branches: both values of `a`, and both values of `b` if `a` is false
     var lcov:Array<LcovFile> = LcovFile.parse(File.getContent("lcov.coverage.testcases.IfBranches.test.info"));
     Assert.same([
-      "103: - 1 1 2", "113: 1 1 2 2", "41: - - - 1", "51: - - - 1", "61: 1 1 2 2", "83: - - - 1", "93: - - - 2"
+      "103: - 1 1 2", "113: 1 1 2 2", "41: - - - 1", "51: - - - 1", "61: 1 1 2 2", "71: - 1 2 2", "71: 1 1 1 2", "83: - - - 1", "93: - - - 2"
     ], lcov[0].describeBranches().filter(block -> block.split(" ").length == 5));
   }
 
@@ -463,6 +463,8 @@ class TestCoverage implements ITest
         "LF" => file.lineHits.count(),
         "LH" => file.lineHits.count(hits -> hits > 0)
       ], file.totals, null, 'wrong totals for ${file.name}: ${file.totals}', pos);
+
+      Assert.same([], file.findInconsistentBranches(), null, '${file.name}: branches do not match lines ${file.findInconsistentBranches()}', pos);
 
       var codecovLines:DynamicAccess<Any> = codecov.coverage[file.name] ?? throw 'no Codecov data for ${file.name}';
       Assert.equals(file.lineHits.count(), codecovLines.keys().length, pos);

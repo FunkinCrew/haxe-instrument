@@ -1,6 +1,5 @@
 package issues;
 
-import coverage.LcovFile;
 import instrument.coverage.BranchesInfo;
 import instrument.coverage.CoverageContext;
 import instrument.coverage.FieldInfo;
@@ -9,7 +8,6 @@ import instrument.coverage.reporter.CodecovCoverageReporter;
 import instrument.coverage.reporter.ConsoleCoverageSummaryReporter;
 import instrument.coverage.reporter.EMMACoverageReporter;
 import instrument.profiler.reporter.D3FlameHierarchyReporter;
-import utest.Assert;
 import utest.ITest;
 
 using Lambda;
@@ -72,22 +70,6 @@ class ReporterTestCase implements ITest
   function lcovRecords(lcov:String, type:String):Array<String>
   {
     return [for (line in lcov.split("\n")) if (line.startsWith('$type:')) line.substr(type.length + 1)];
-  }
-
-  /**
-   * otherwise `lcov --branch-coverage` fails with "line is hit but no branches on line have been evaluated"
-   */
-  function assertExecutedLinesHaveTakenBranches(testcase:String)
-  {
-    var file:LcovFile = LcovFile.parse(getLcov(testcase))[0];
-    Assert.isTrue(file.branches.length > 0);
-    for (branch in file.branches)
-    {
-      if ((file.lineHits[branch.line] ?? 0) > 0)
-      {
-        Assert.isTrue(file.branches.exists(other -> other.line == branch.line && other.taken != "-"), 'no branch was taken on line ${branch.line}');
-      }
-    }
   }
 
   function getJaCoCo(testcase:String):Xml

@@ -124,6 +124,21 @@ class LcovFile
   }
 
   /**
+   * `lcov --branch-coverage` only accepts taken branches on executed lines, and executed lines with branches need a taken one
+   *
+   * @return lines breaking these rules
+   */
+  public function findInconsistentBranches():Array<Int>
+  {
+    var takenLines:Map<Int, Bool> = new Map<Int, Bool>();
+    for (branch in branches)
+    {
+      takenLines.set(branch.line, takenLines.exists(branch.line) && takenLines[branch.line] || branch.taken != "-");
+    }
+    return [for (line => isTaken in takenLines) if (!lineHits.exists(line) || isTaken != (lineHits[line] > 0)) line];
+  }
+
+  /**
    * @return every block as its line and how often its branches were taken in ascending order, e.g. `7: - 2`
    */
   public function describeBranches():Array<String>
