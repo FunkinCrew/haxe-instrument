@@ -17,6 +17,7 @@ import haxe.macro.CompilationServer;
 import haxe.macro.Compiler;
 import haxe.macro.Context;
 import haxe.macro.Expr;
+import haxe.macro.MacroStringTools;
 import haxe.macro.PositionTools;
 import haxe.macro.Type;
 import instrument.coverage.BranchInfo;
@@ -1064,6 +1065,9 @@ class Instrumentation
           expr: EField(e, field, Safe),
           pos: expr.pos
         };
+      case EConst(CString(_, SingleQuotes)):
+        var parts:Null<Expr> = splitInterpolation(expr);
+        parts == null ? expr : instrumentExpr(parts);
       default:
         expr.map(instrumentExpr);
     }
@@ -1122,6 +1126,30 @@ class Instrumentation
   }
 
   /**
+   * @param expr string in single quotes
+   * @return concatenation of the parts of a string with `${...}`, or `null` if there is nothing to instrument in them
+   */
+  static function splitInterpolation(expr:Expr):Null<Expr>
+  {
+    return switch (expr.expr)
+    {
+      case EConst(CString(text, _)) if (text.contains("${")):
+        try
+        {
+          var parts:Expr = MacroStringTools.formatString(text, expr.pos);
+          getsChanged(parts) ? parts : null;
+        }
+        catch (e:Exception)
+        {
+          // either an argument of a macro with its own syntax, or the compiler reports the same error for the string
+          null;
+        }
+      case _:
+        null;
+    }
+  }
+
+  /**
    * @return `true` if instrumentation changes an expression
    */
   static function getsChanged(expr:Expr):Bool
@@ -1130,6 +1158,8 @@ class Instrumentation
     {
       case EFunction(_, _) | EUntyped(_) | EMeta({name: ":inline"}, _):
         true;
+      case EConst(CString(_, SingleQuotes)):
+        splitInterpolation(expr) != null;
       case _:
         var result:Bool = getsStatements(expr);
         expr.iter(e -> result = result || getsChanged(e));
@@ -1181,6 +1211,9 @@ class Instrumentation
         true;
       case EFunction(_, _):
         false;
+      case EConst(CString(_, SingleQuotes)):
+        var parts:Null<Expr> = splitInterpolation(expr);
+        parts != null && getsStatements(parts);
       case _:
         var result:Bool = false;
         expr.iter(e -> result = result || getsStatements(e));

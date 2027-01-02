@@ -91,6 +91,11 @@ class TestFixedCompileIssues extends CompileTestCase
     assertSameBehavior("AssignmentsAndGuards", ["coverage", "profiling"]);
   }
 
+  public function testStringInterpolation()
+  {
+    assertSameBehavior("StringInterpolation", ["coverage", "profiling"]);
+  }
+
   public function testMacrosGetOriginalArguments()
   {
     assertSameBehavior("MacroArguments", ["coverage", "profiling"]);

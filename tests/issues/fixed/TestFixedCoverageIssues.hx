@@ -54,6 +54,18 @@ class TestFixedCoverageIssues extends CoverageTestCase
     assertMissingBranch("never two");
   }
 
+  public function testStringInterpolation()
+  {
+    Assert.same([
+      "11: branch not covered",
+      "12: branch not covered",
+      "16: branch not covered",
+      "24: field unused not covered",
+      "26: expression not covered",
+      "26: branch not covered"
+    ], ProgramRunner.getMissingCoverage("StringInterpolation"));
+  }
+
   public function testCodeInExitArguments()
   {
     Assert.same(['${ProgramRunner.lineOf("ExitArguments", "unused")}: field unused not covered'], ProgramRunner.getMissingCoverage("ExitArguments"));
