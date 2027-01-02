@@ -8,7 +8,7 @@
 		"profiler"
 	],
 	"description": "a profiling and coverage library for Haxe",
-	"version": "1.4.0",
+	"version": "2.0.0",
 	"releasenote": "requires Haxe 4.3, many fixes for coverage and profiling - see CHANGELOG",
 	"contributors": [
 		"AlexHaxe"
