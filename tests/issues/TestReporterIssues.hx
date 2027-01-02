@@ -15,19 +15,6 @@ using Lambda;
  */
 class TestReporterIssues extends ReporterTestCase
 {
-  public function testLineTotalOfFunctionsOnSameLine()
-  {
-    var type:TypeInfo = new TypeInfo(1, "", "Main", "Main.hx:1", "Main.hx", 1, 10);
-    for (id => name in [2 => "first", 3 => "second"])
-    {
-      type.fields.push(new FieldInfo(id, name, "Main.hx:2", 2, 2));
-    }
-    var context:CoverageContext = new CoverageContext();
-    context.addType(type);
-    context.calcStatistic([]);
-    Assert.equals(1, context.lineCount);
-  }
-
   public function testSubtotalOfUnrelatedFolders()
   {
     var context:CoverageContext = new CoverageContext();

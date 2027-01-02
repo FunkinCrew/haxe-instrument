@@ -10,6 +10,7 @@ import instrument.coverage.CoverageContext;
 import instrument.coverage.ExpressionInfo;
 import instrument.coverage.FieldInfo;
 import instrument.coverage.Percentage;
+import instrument.coverage.TypeInfo;
 import instrument.coverage.reporter.LcovCoverageReporter;
 import instrument.profiler.summary.HierarchicalData;
 import issues.ProgramRunner.ProgramResult;
@@ -83,6 +84,42 @@ class TestFixedReporterIssues extends ReporterTestCase
     branches.branches.push(new BranchInfo(4, "Main.hx:2", 2, 2));
     branches.branches.push(new BranchInfo(5, "Main.hx:2", 2, 2));
     Assert.equals("100% (2/2)", getEmmaMethodBranches([branches]));
+  }
+
+  public function testLineTotalsOfFunctionsOnSameLine()
+  {
+    var context:CoverageContext = new CoverageContext();
+    for (id => name in [1 => "First", 2 => "Second"])
+    {
+      var type:TypeInfo = new TypeInfo(id, "", name, "Main.hx:1", "Main.hx", 1, 1);
+      type.fields.push(new FieldInfo(id + 10, "covered", "Main.hx:1", 1, 1));
+      type.fields.push(new FieldInfo(id + 20, "missed", "Main.hx:1", 1, 1));
+      for (field in type.fields)
+      {
+        field.expressions.push(new ExpressionInfo(field.id + 20, "Main.hx:1", 1, 1));
+      }
+      context.addType(type);
+    }
+    context.calcStatistic([11 => 1, 31 => 1]);
+
+    Assert.equals("1/1", '${context.linesCovered}/${context.lineCount}');
+    Assert.equals("1/1", '${context.packages[0].linesCovered}/${context.packages[0].lineCount}');
+    Assert.equals("1/1", '${context.files[0].linesCovered}/${context.files[0].lineCount}');
+    Assert.same(["1/1", "0/1"], [for (type in context.types) '${type.linesCovered}/${type.lineCount}']);
+  }
+
+  /**
+   * a line counts as covered if it has covered instructions
+   */
+  public function testJaCoCoLineTotals()
+  {
+    var elements:Array<Xml> = [];
+    collectElements(getJaCoCo("UntakenBranches"), elements);
+    var lines:Array<Xml> = elements.filter(element -> element.nodeName == "line");
+    var covered:Int = lines.count(line -> line.get("ci") != "0");
+    var total:Null<Xml> = elements.find(element -> element.nodeName == "counter" && element.get("type") == "LINE" && element.parent.nodeName == "sourcefile");
+    Assert.equals('$covered', total?.get("covered"));
+    Assert.equals('${lines.length - covered}', total?.get("missed"));
   }
 
   public function testOverallCoverageWithoutData()

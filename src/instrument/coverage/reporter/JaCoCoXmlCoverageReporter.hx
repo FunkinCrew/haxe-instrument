@@ -120,13 +120,16 @@ class JaCoCoXmlCoverageReporter extends FileBaseReporter implements ICoverageRep
         }
       }
     }
-    // lines without the start of an expression, e.g. closing braces
+    // lines without the start of an expression, e.g. closing braces, and lines where only a branch was executed.
+    // a line needs a covered instruction to count as covered
     var hits:LineHits = LineHits.ofFile(file.types, fileName);
     for (line in hits.lines)
     {
-      if (!lineInfo.exists(line))
+      var covered:Int = (hits.get(line) ?? 0) > 0 ? 1 : 0;
+      var info:Null<JacocoLineCounters> = lineInfo.get(line);
+      if (info == null || info.missedExpr + info.coveredExpr <= 0 || (covered > 0 && info.coveredExpr <= 0))
       {
-        setLineCounterInstructions(lineInfo, line, 1, (hits.get(line) ?? 0) > 0 ? 1 : 0);
+        setLineCounterInstructions(lineInfo, line, 1, covered);
       }
     }
     var lineCounters:Array<JacocoLineCounters> = [for (_ => info in lineInfo) info];

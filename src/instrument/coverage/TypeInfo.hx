@@ -51,8 +51,6 @@ class TypeInfo
     branchesCovered = 0;
     expressionCount = 0;
     expressionsCovered = 0;
-    lineCount = 0;
-    linesCovered = 0;
 
     for (field in fields)
     {
@@ -65,9 +63,11 @@ class TypeInfo
       branchesCovered += field.branchesCovered;
       expressionCount += field.expressions.length;
       expressionsCovered += field.expressionsCovered;
-      lineCount += field.lineCount;
-      linesCovered += field.linesCovered;
     }
+
+    var hits:LineHits = new LineHits(fields);
+    lineCount = hits.lines.length;
+    linesCovered = hits.countCovered();
   }
 
   public function isCovered():Bool

@@ -340,10 +340,13 @@ class CoverageContext
       branchesCovered += type.branchesCovered;
       expressionCount += type.expressionCount;
       expressionsCovered += type.expressionsCovered;
-      lineCount += type.lineCount;
-      linesCovered += type.linesCovered;
     }
     calcFileStatistic();
+    for (file in files)
+    {
+      lineCount += file.lineCount;
+      linesCovered += file.linesCovered;
+    }
     calcPackageStatistic(files);
   }
 

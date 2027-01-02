@@ -12,8 +12,15 @@ class FileInfo
   public var branchesCovered:Int;
   public var expressionCount:Int;
   public var expressionsCovered:Int;
-  public var lineCount:Int;
-  public var linesCovered:Int;
+
+  /**
+   * lines with more than one function or type only count once
+   */
+  public var lineCount(get, never):Int;
+
+  public var linesCovered(get, never):Int;
+
+  var lineHits:Null<LineHits>;
 
   public function new(file:String, pack:String)
   {
@@ -26,8 +33,7 @@ class FileInfo
     branchesCovered = 0;
     expressionCount = 0;
     expressionsCovered = 0;
-    lineCount = 0;
-    linesCovered = 0;
+    lineHits = null;
     types = [];
   }
 
@@ -44,8 +50,24 @@ class FileInfo
     branchesCovered += type.branchesCovered;
     expressionCount += type.expressionCount;
     expressionsCovered += type.expressionsCovered;
-    lineCount += type.lineCount;
-    linesCovered += type.linesCovered;
+    lineHits = null;
+  }
+
+  function get_lineCount():Int
+  {
+    return getLineHits().lines.length;
+  }
+
+  function get_linesCovered():Int
+  {
+    return getLineHits().countCovered();
+  }
+
+  function getLineHits():LineHits
+  {
+    var hits:LineHits = lineHits ?? LineHits.ofFile(types, file);
+    lineHits = hits;
+    return hits;
   }
 
   public function isCovered():Bool

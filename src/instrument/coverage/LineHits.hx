@@ -1,5 +1,7 @@
 package instrument.coverage;
 
+using Lambda;
+
 /**
  * calculates how often each line of a file or function was executed.
  *
@@ -55,6 +57,14 @@ class LineHits
   public function get(line:Int):Null<Int>
   {
     return startingCounts.get(line) ?? enclosing.get(line)?.count;
+  }
+
+  /**
+   * @return number of lines that were executed at least once
+   */
+  public function countCovered():Int
+  {
+    return lines.count(line -> (get(line) ?? 0) > 0);
   }
 
   function addField(field:FieldInfo)

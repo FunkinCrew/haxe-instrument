@@ -1,5 +1,7 @@
 package instrument.coverage;
 
+using Lambda;
+
 class PackageInfo
 {
   public var pack:String;
@@ -13,8 +15,13 @@ class PackageInfo
   public var branchesCovered:Int;
   public var expressionCount:Int;
   public var expressionsCovered:Int;
-  public var lineCount:Int;
-  public var linesCovered:Int;
+  public var lineCount(get, never):Int;
+  public var linesCovered(get, never):Int;
+
+  /**
+   * files by name, without types of other packages
+   */
+  final ownFiles:Map<String, FileInfo>;
 
   public function new(pack:String, allFiles:Array<FileInfo>)
   {
@@ -28,8 +35,7 @@ class PackageInfo
     branchesCovered = 0;
     expressionCount = 0;
     expressionsCovered = 0;
-    lineCount = 0;
-    linesCovered = 0;
+    ownFiles = new Map<String, FileInfo>();
     types = [];
     files = allFiles.filter(f -> f.pack == pack);
     for (file in files)
@@ -54,8 +60,20 @@ class PackageInfo
     branchesCovered += type.branchesCovered;
     expressionCount += type.expressionCount;
     expressionsCovered += type.expressionsCovered;
-    lineCount += type.lineCount;
-    linesCovered += type.linesCovered;
+
+    var fileInfo:FileInfo = ownFiles.get(type.file) ?? new FileInfo(type.file, pack);
+    ownFiles.set(type.file, fileInfo);
+    fileInfo.addType(type);
+  }
+
+  function get_lineCount():Int
+  {
+    return ownFiles.fold((file:FileInfo, sum:Int) -> sum + file.lineCount, 0);
+  }
+
+  function get_linesCovered():Int
+  {
+    return ownFiles.fold((file:FileInfo, sum:Int) -> sum + file.linesCovered, 0);
   }
 
   public function isCovered():Bool

@@ -2,8 +2,6 @@ package instrument.coverage;
 
 import instrument.coverage.TypeInfo.FieldInfoStruct;
 
-using Lambda;
-
 class FieldInfo
 {
   public var id:Int;
@@ -79,7 +77,7 @@ class FieldInfo
   {
     var hits:LineHits = new LineHits([this]);
     lineCount = hits.lines.length;
-    linesCovered = hits.lines.count(line -> (hits.get(line) ?? 0) > 0);
+    linesCovered = hits.countCovered();
   }
 
   public function isCovered():Bool
