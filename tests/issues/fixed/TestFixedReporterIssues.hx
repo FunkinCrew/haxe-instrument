@@ -119,6 +119,28 @@ class TestFixedReporterIssues extends ReporterTestCase
     }
   }
 
+  public function testCodecovNestedConditions()
+  {
+    Assert.equals("2/6", getCodecovLine("NestedTernary", "only one"));
+  }
+
+  /**
+   * Codecov shows lines with 0 taken branches as missed
+   */
+  public function testCodecovLinesWithoutTakenBranches()
+  {
+    for (marker => expected in ["short loop" => "1/2", "long loop" => "1/2", "comprehension" => "1/2", "no matching case" => "1/3", "exception" => "1/3"])
+    {
+      Assert.equals(expected, getCodecovLine("UntakenBranches", marker), marker);
+    }
+  }
+
+  function getCodecovLine(testcase:String, marker:String):String
+  {
+    var report:{coverage:DynamicAccess<DynamicAccess<Any>>} = Json.parse(ProgramRunner.getReport(testcase, "coverage", "coverage-codecov-reporter"));
+    return '${report.coverage['tests/issues/testcases/$testcase.hx']['${ProgramRunner.lineOf(testcase, marker)}']}';
+  }
+
   public function testFlameGraphOfLongSession()
   {
     var root:HierarchicalData = new HierarchicalData(null, null);

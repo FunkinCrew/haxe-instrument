@@ -51,22 +51,22 @@ class CodecovCoverageReporter extends FileBaseReporter implements ICoverageRepor
     var hits:LineHits = LineHits.ofFile(file.types, fileName);
     var coverage:Map<Int, String> = [for (line in hits.lines) line => '${hits.get(line)}'];
 
-    for (type in file.types)
+    var totals:Map<Int, Int> = new Map<Int, Int>();
+    var taken:Map<Int, Int> = new Map<Int, Int>();
+    for (branch in BranchHits.ofFile(file.types, fileName, hits))
     {
-      for (field in type.fields)
+      totals.set(branch.line, (totals.get(branch.line) ?? 0) + 1);
+      if (branch.count > 0)
       {
-        for (branches in field.branches)
-        {
-          if (!branches.location.startsWith(fileName))
-          {
-            continue;
-          }
-          if (branches.isCovered())
-          {
-            continue;
-          }
-          coverage.set(branches.startLine, '"${branches.branchesCovered}/${branches.branchCount}"');
-        }
+        taken.set(branch.line, (taken.get(branch.line) ?? 0) + 1);
+      }
+    }
+    for (line => total in totals)
+    {
+      var lineTaken:Int = taken.get(line) ?? 0;
+      if (lineTaken < total)
+      {
+        coverage.set(line, '"$lineTaken/$total"');
       }
     }
     return coverage;

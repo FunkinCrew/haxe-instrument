@@ -81,7 +81,7 @@ class TestReports implements ITest
     Assert.same([
       "10: 1", "11: 1", "12: 1", "15: 0", "16: 0", "17: 0", "18: 0", "23: 0", "24: 0", "25: 0/2", "26: 0", "9: 1"
     ], describeLines(report.coverage[MAIN_FILE]));
-    Assert.same(["12: 1/2", "7: 3"], describeLines(report.coverage[TOOLS_FILE]));
+    Assert.same(["12: 2/4", "7: 3"], describeLines(report.coverage[TOOLS_FILE]));
   }
 
   function describeLines(lines:DynamicAccess<Any>):Array<String>

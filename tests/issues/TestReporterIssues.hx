@@ -1,8 +1,6 @@
 package issues;
 
 import coverage.TestFileSummary.FileSummaryTestReporter;
-import haxe.DynamicAccess;
-import haxe.Json;
 import instrument.coverage.BranchInfo;
 import instrument.coverage.BranchesInfo;
 import instrument.coverage.CoverageContext;
@@ -23,17 +21,6 @@ class TestReporterIssues extends ReporterTestCase
     branches.branches.push(new BranchInfo(4, "Main.hx:2", 2, 2));
     branches.branches.push(new BranchInfo(5, "Main.hx:2", 2, 2));
     Assert.equals("100% (2/2)", getEmmaMethodBranches([branches]));
-  }
-
-  /**
-   * Codecov shows a line with 0 of 2 branches as missed
-   */
-  public function testCodecovNestedConditions()
-  {
-    var testcase:String = "NestedTernary";
-    var report:{coverage:DynamicAccess<DynamicAccess<Any>>} = Json.parse(ProgramRunner.getReport(testcase, "coverage", "coverage-codecov-reporter"));
-    var hits:Any = report.coverage['tests/issues/testcases/$testcase.hx']['${ProgramRunner.lineOf(testcase, "only one")}'];
-    Assert.match(~/^[1-9]\d*\/\d+$/, '$hits');
   }
 
   public function testLineTotalOfFunctionsOnSameLine()
